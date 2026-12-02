@@ -1,0 +1,37 @@
+name: Deploy
+
+on:
+  workflow_call:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    if: ${{ github.ref == 'refs/heads/develop' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Prepare tested image reference
+        env:
+          OWNER: ${{ github.repository_owner }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          printf 'DEPLOY_IMAGE=ghcr.io/%s/marketplace-frontend:%s\n' "${OWNER,,}" "$DEPLOY_SHA" >> "$GITHUB_ENV"
+
+      - name: Deploy tested frontend image
+        env:
+          DEPLOY_IMAGE: ${{ env.DEPLOY_IMAGE }}
+          DEPLOY_SHA: ${{ github.sha }}
+        uses: appleboy/ssh-action@v1
+        with:
+          host: 87.242.102.190
+          username: krefature
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: DEPLOY_IMAGE,DEPLOY_SHA
+          command_timeout: 12m
+          script_path: deploy/deploy-frontend.sh
