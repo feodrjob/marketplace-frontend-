@@ -1,0 +1,41 @@
+# Деплой frontend по примеру ментора
+
+Push в `develop` запускает Build: сначала вызывается CI (стиль, TypeScript,
+сборка, аудит зависимостей и Docker-сборка), затем публикуется образ
+ghcr.io/feodrjob/marketplace-frontend с тегами latest и SHA. После успешной
+публикации job `deploy` через `needs: build` вызывает reusable workflow
+`.github/workflows/deploy-swarm.yml`. При провале CI или сборки деплой не запускается.
+
+Deploy выполняет `deploy/deploy-frontend.sh` из того же коммита `develop`.
+Скрипт скачивает образ с SHA проверенной сборки, закрепляет его digest и обновляет
+только Swarm-сервис `marketplace_frontend`. После готовности контейнера проверяет
+HTTPS сайта и сохраняет успешный FRONTEND_IMAGE в `/opt/marketplace/.env`.
+При ошибке обновления или HTTP-проверки возвращает предыдущий образ и завершает
+workflow с ошибкой. Ошибка скачивания образа прерывает деплой до обновления сервиса;
+для временных сетевых сбоев предусмотрены три попытки.
+
+Используются существующий secret DEPLOY_SSH_KEY и GitHub environment production.
+Если environment ограничен списком веток, в его Deployment branches нужно
+разрешить `develop`. Параллельные запуски цепочки сериализованы через concurrency;
+на VPS обновление frontend дополнительно защищено `flock`.
+
+PR в `develop` запускает только CI. Push в другие ветки не запускает эту цепочку.
+Ручной запуск Build разрешён для `develop`; на другой ветке jobs пропускаются.
+Все три workflow и deployment-скрипт должны попасть в `develop` вместе.
+Deploy вызывается непосредственно из Build, поэтому отдельная копия workflow
+на default branch для `workflow_run` больше не нужна.
+При переходе со старой схемы обновить workflows в `main` теми же файлами,
+чтобы отключить прежний автодеплой по push в `main`.
+
+Конфигурация инфраструктуры `infra/app-stack.yml` совпадает с копией backend.
+Обе копии поддерживать одинаковыми; изменения инфраструктуры применяются отдельно
+через `docker stack deploy`. Обычный релиз frontend обновляет его образ, сохраняя
+работающий стек. Последующий backend-деплой использует закреплённый FRONTEND_IMAGE
+из серверного `/opt/marketplace/.env`.
+
+Traefik, .env, сети и существующий том PostgreSQL предварительно готовятся по
+инструкции infra/README.md backend-репозитория. Новый frontend не публикует порт
+8082: вход выполняется через Traefik на https://87.242.102.190.nip.io.
+Backend nginx upstream внутри стека — http://auth:8081, браузер использует /api/v1.
+Catalog использует /api/v1/catalog/products и /api/v1/catalog/categories;
+для его поиска в общем стеке запускается Elasticsearch. Локальный docker-compose.yml остаётся для разработки.

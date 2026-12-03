@@ -2,9 +2,8 @@ name: CI
 
 on:
   workflow_call:
-  push:
-    branches-ignore: [main]
   pull_request:
+    branches: [develop]
 
 permissions:
   contents: read
@@ -37,6 +36,9 @@ jobs:
 
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level=high
+
+      - name: Validate deployment script
+        run: bash -n deploy/deploy-frontend.sh
 
       - name: Build Docker image
         run: docker compose build frontend
