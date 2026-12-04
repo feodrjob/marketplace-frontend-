@@ -7,9 +7,10 @@ import type {
   UserProfile,
 } from '../model/types';
 
+const MOCK_USER_KEY = 'mock_current_user';
 const now = () => new Date().toISOString();
 
-let mockCurrentUser: UserProfile | null = {
+const initialBuyer: UserProfile = {
   id: '1',
   email: 'buyer@t-market.ru',
   role: 'BUYER',
@@ -19,21 +20,57 @@ let mockCurrentUser: UserProfile | null = {
   updatedAt: now(),
 };
 
+// Роль переживает перезагрузку страницы: иначе после F5 мок-сессия
+// превращалась бы обратно в покупателя, хотя access-токен остался.
+function readStoredUser(): UserProfile | null {
+  try {
+    const raw = localStorage.getItem(MOCK_USER_KEY);
+    return raw ? (JSON.parse(raw) as UserProfile) : initialBuyer;
+  } catch {
+    return initialBuyer;
+  }
+}
+
+let mockCurrentUser = readStoredUser();
+
+function setMockCurrentUser(user: UserProfile | null): void {
+  mockCurrentUser = user;
+
+  if (user) {
+    localStorage.setItem(MOCK_USER_KEY, JSON.stringify(user));
+  } else {
+    localStorage.removeItem(MOCK_USER_KEY);
+  }
+}
+
+export function getMockCurrentUser(): UserProfile | null {
+  return mockCurrentUser;
+}
+
 export const authMocks = {
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
-    // Тестовый профиль продавца для локальной разработки:
-    // любой email, начинающийся с seller, получает роль SELLER.
-    const isSeller = credentials.email.trim().toLowerCase().startsWith('seller');
+    // Тестовые профили для локальной разработки:
+    // seller@... — продавец, admin@... — администратор, остальные — покупатель.
+    const normalized = credentials.email.trim().toLowerCase();
+    const isAdmin = normalized.startsWith('admin');
+    const isSeller = !isAdmin && normalized.startsWith('seller');
+
     const user: UserProfile = {
-      id: isSeller ? 'seller-1' : '1',
+      id: isAdmin ? 'admin-1' : isSeller ? 'seller-1' : '1',
       email: credentials.email,
-      role: isSeller ? 'SELLER' : 'BUYER',
-      fullName: credentials.email.split('@')[0] || 'Покупатель',
-      ...(isSeller ? { companyName: 'Мой магазин' } : {}),
+      role: isAdmin ? 'ADMIN' : isSeller ? 'SELLER' : 'BUYER',
+      fullName: isAdmin
+        ? 'Администратор'
+        : isSeller
+          ? 'Продавец'
+          : credentials.email.split('@')[0] || 'Покупатель',
+      ...(isSeller ? { companyName: 'CyberGear' } : {}),
+      ...(isAdmin ? { department: 'Модерация' } : {}),
       createdAt: now(),
       updatedAt: now(),
     };
-    mockCurrentUser = user;
+
+    setMockCurrentUser(user);
     return {
       accessToken: `mock_jwt_token_${Date.now()}`,
       user,
@@ -50,7 +87,8 @@ export const authMocks = {
       createdAt: now(),
       updatedAt: now(),
     };
-    mockCurrentUser = user;
+
+    setMockCurrentUser(user);
     return {
       accessToken: `mock_jwt_token_${Date.now()}`,
       user,
@@ -68,7 +106,8 @@ export const authMocks = {
       createdAt: now(),
       updatedAt: now(),
     };
-    mockCurrentUser = user;
+
+    setMockCurrentUser(user);
     return {
       accessToken: `mock_jwt_token_${Date.now()}`,
       user,
@@ -83,7 +122,7 @@ export const authMocks = {
   },
 
   logout: async (): Promise<void> => {
-    mockCurrentUser = null;
+    setMockCurrentUser(null);
   },
 };
 

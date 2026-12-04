@@ -110,7 +110,7 @@ export function LoginPage() {
 
           {ENV.USE_MOCKS && (
             <Text fz={12} c="dimmed" ta="center">
-              Демо-режим: войдите с email seller@t-market.ru, чтобы открыть кабинет продавца.
+              Демо-режим: seller@t-market.ru — кабинет продавца, admin@t-market.ru — модерация.
             </Text>
           )}
         </Stack>
