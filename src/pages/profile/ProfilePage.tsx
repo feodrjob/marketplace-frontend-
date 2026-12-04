@@ -6,6 +6,7 @@ import {
   Group,
   Paper,
   SimpleGrid,
+  Stack,
   Text,
   Title,
 } from '@mantine/core';
@@ -125,16 +126,41 @@ export function ProfilePage() {
         </SimpleGrid>
 
         {user.role === 'SELLER' && (
+          <Stack gap="sm" mb="sm">
+            <Button
+              component={Link}
+              to="/seller/products"
+              color="brandBlue"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Мои товары
+            </Button>
+            <Button
+              component={Link}
+              to="/seller/products/new"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Добавить товар
+            </Button>
+          </Stack>
+        )}
+
+        {user.role === 'ADMIN' && (
           <Button
             component={Link}
-            to="/seller/products/new"
+            to="/admin/products"
             color="brandBlue"
             fullWidth
             radius="sm"
             h={44}
             mb="sm"
           >
-            Добавить товар
+            Модерация товаров
           </Button>
         )}
 
