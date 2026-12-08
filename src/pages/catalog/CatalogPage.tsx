@@ -17,10 +17,12 @@ import { useDebouncedValue, useIntersection } from '@mantine/hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  PRODUCT_CATEGORY_LABELS,
+  type CategoryOption,
+  getCategorySlugOptions,
   type Product,
   ProductCard,
   type ProductFilters,
+  useCategoriesQuery,
   useProductsQuery,
 } from '@/entities/product';
 import { getErrorMessage } from '@/shared/lib';
@@ -45,14 +47,7 @@ const INITIAL_FILTERS: ProductFilters = {
   sort: '',
 };
 
-const CATEGORY_VALUES = new Set(Object.keys(PRODUCT_CATEGORY_LABELS));
-
 const SORT_VALUES = new Set(['', 'createdAt,desc', 'createdAt,asc', 'price,asc', 'price,desc']);
-
-const CATEGORY_OPTIONS = [
-  { value: 'all', label: 'Все категории' },
-  ...Object.entries(PRODUCT_CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
-];
 
 function digits(value: string | null): string {
   return (value ?? '').replace(/\D/g, '');
@@ -64,7 +59,7 @@ function parseFilters(params: URLSearchParams): ProductFilters {
 
   return {
     q: (params.get('q') ?? '').trim(),
-    category: category === 'all' || CATEGORY_VALUES.has(category) ? category : 'all',
+    category: category.trim() || 'all',
     priceMin: digits(params.get('priceMin')),
     priceMax: digits(params.get('priceMax')),
     sort: SORT_VALUES.has(sort) ? sort : '',
@@ -96,10 +91,31 @@ function buildSearchParams(filters: ProductFilters): URLSearchParams {
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [initialFilters] = useState(() => parseFilters(searchParams));
+  const categoriesQuery = useCategoriesQuery(true);
 
   const form = useForm<ProductFilters>({
     initialValues: initialFilters,
   });
+
+  const categoryOptions = useMemo<CategoryOption[]>(
+    () => [
+      { value: 'all', label: 'Все категории' },
+      ...(categoriesQuery.data ? getCategorySlugOptions(categoriesQuery.data) : []),
+    ],
+    [categoriesQuery.data]
+  );
+
+  // В старых ссылках могли остаться slug'и clothes/home, которых нет на бэке.
+  useEffect(() => {
+    if (!categoriesQuery.data || form.values.category === 'all') {
+      return;
+    }
+
+    const valid = new Set(categoryOptions.map((option) => option.value));
+    if (!valid.has(form.values.category)) {
+      form.setFieldValue('category', 'all');
+    }
+  }, [categoriesQuery.data, categoryOptions, form.values.category, form.setFieldValue]);
 
   const [debouncedQ] = useDebouncedValue(form.values.q, 300);
   const [debouncedPriceMin] = useDebouncedValue(form.values.priceMin, 300);
@@ -234,7 +250,9 @@ export function CatalogPage() {
             label="Категория"
             size="sm"
             allowDeselect={false}
-            data={CATEGORY_OPTIONS}
+            disabled={categoriesQuery.isLoading}
+            placeholder={categoriesQuery.isLoading ? 'Загрузка категорий…' : undefined}
+            data={categoryOptions}
             {...form.getInputProps('category')}
           />
 

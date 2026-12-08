@@ -16,6 +16,15 @@ const CATEGORY_IDS: Record<string, string> = {
   home: '33333333-3333-3333-3333-333333333333',
 };
 
+const MOCK_CATEGORIES = Object.entries(CATEGORY_IDS).map(([slug, id], index) => ({
+  id,
+  parentId: null,
+  name: PRODUCT_CATEGORY_LABELS[slug] ?? slug,
+  slug,
+  sortOrder: index + 1,
+  children: [],
+}));
+
 interface ProductSeed {
   title: string;
   category: string;
@@ -351,6 +360,10 @@ function parseMockFilters(params: Record<string, unknown>): ProductFilters {
 export async function respondToProductMock(config: AxiosRequestConfig): Promise<unknown> {
   const url = config.url ?? '';
   const method = (config.method ?? 'get').toUpperCase();
+
+  if (method === 'GET' && url === '/api/v1/catalog/categories') {
+    return MOCK_CATEGORIES;
+  }
 
   if (method === 'GET' && url === '/api/v1/catalog/products') {
     const params = (config.params ?? {}) as Record<string, unknown>;
