@@ -1,5 +1,7 @@
 export { productApi } from './api/productApi';
 export {
+  type CategoryOption,
+  getCategorySlugOptions,
   getProductCategoryLabel,
   PRODUCT_CATEGORY_LABELS,
 } from './model/categories';
@@ -11,6 +13,7 @@ export type {
   ProductImage,
   ProductListResponse,
 } from './model/types';
+export { useCategoriesQuery } from './model/useCategoriesQuery';
 export { useCreateProductMutation } from './model/useCreateProductMutation';
 export { useProductQuery } from './model/useProductQuery';
 export { PRODUCT_QUERY_KEYS, useProductsQuery } from './model/useProductsQuery';
