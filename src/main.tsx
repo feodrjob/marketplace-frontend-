@@ -9,16 +9,22 @@ import './index.css';
 async function bootstrap() {
   // Проверяем env напрямую, чтобы Vite вырезал ветку моков из прод-сборки.
   if (import.meta.env.DEV && import.meta.env.VITE_USE_MOCKS === 'true') {
-    const [{ respondToAuthMock }, { respondToProductMock }] = await Promise.all([
-      import('@/entities/user/api/authMocks'),
-      import('@/entities/product/api/productMocks'),
-    ]);
+    const [{ respondToAuthMock }, { respondToProductMock }, { respondToMediaMock }] =
+      await Promise.all([
+        import('@/entities/user/api/authMocks'),
+        import('@/entities/product/api/productMocks'),
+        import('@/entities/media/api/mediaMocks'),
+      ]);
 
     registerMockResponder((config) => {
       const url = config.url ?? '';
-      return url.startsWith('/api/v1/catalog/')
-        ? respondToProductMock(config)
-        : respondToAuthMock(config);
+      if (url.startsWith('/api/v1/catalog/')) {
+        return respondToProductMock(config);
+      }
+      if (url.startsWith('/api/v1/media/')) {
+        return respondToMediaMock(config);
+      }
+      return respondToAuthMock(config);
     });
   }
 

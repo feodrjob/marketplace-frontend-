@@ -35,4 +35,21 @@ export default defineConfig({
       },
     },
   },
+  media: {
+    input: {
+      target: './openapi/media.yaml',
+    },
+    output: {
+      target: './src/shared/api/generated/media.ts',
+      client: 'react-query',
+      httpClient: 'axios',
+      mode: 'single',
+      override: {
+        mutator: {
+          path: './src/shared/api/orvalClient.ts',
+          name: 'orvalClient',
+        },
+      },
+    },
+  },
 });
