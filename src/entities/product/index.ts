@@ -1,6 +1,7 @@
 export {
   type CategoryOption,
   getCategoryOptions,
+  getCategorySlugOptions,
   getProductCategoryLabel,
   PRODUCT_CATEGORY_LABELS,
 } from './model/categories';

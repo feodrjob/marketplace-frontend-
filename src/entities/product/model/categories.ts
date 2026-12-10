@@ -37,3 +37,26 @@ export function getCategoryOptions(categories: CategoryResponse[]): CategoryOpti
   walk(categories, 0);
   return options;
 }
+
+/**
+ * Листья дерева категорий. Товары лежат именно в листьях, поэтому фильтр
+ * получает существующий slug, а не slug корневой категории.
+ */
+export function getCategorySlugOptions(categories: CategoryResponse[]): CategoryOption[] {
+  const options: CategoryOption[] = [];
+
+  const walk = (items: CategoryResponse[], parentLabel: string) => {
+    for (const item of items) {
+      const label = parentLabel ? `${parentLabel} / ${item.name}` : item.name;
+
+      if (item.children.length === 0) {
+        options.push({ value: item.slug, label });
+      } else {
+        walk(item.children, label);
+      }
+    }
+  };
+
+  walk(categories, '');
+  return options;
+}

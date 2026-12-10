@@ -5,11 +5,11 @@ import {
 } from '@/shared/api/generated/catalog';
 
 /**
- * Публичные категории витрины. Нужны формам товара: там хранится categoryId,
- * а не slug, поэтому хардкод трёх категорий больше не подходит.
+ * Публичные категории витрины.
+ * tree=true — дерево для фильтра каталога, tree=false — плоский список.
  */
-export function useCategoriesQuery() {
-  const params = { tree: false } as const;
+export function useCategoriesQuery(tree = false) {
+  const params = { tree } as const;
 
   return useQuery({
     queryKey: getListCatalogCategoriesQueryKey(params),
