@@ -2,7 +2,7 @@ import { Alert, Button, Group, Select, Stack, Text, Textarea, TextInput } from '
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   type ManagedProduct,
@@ -13,6 +13,7 @@ import {
   useUpdateManagedProductMutation,
 } from '@/entities/managed-product';
 import { getCategoryOptions, useCategoriesQuery } from '@/entities/product';
+import { ProductImagesField } from '@/features/product-images';
 import { getErrorMessage, getValidationErrors } from '@/shared/lib';
 import { adminProductFormSchema, type ProductFormValues, productFormSchema } from '../model/schema';
 
@@ -61,6 +62,12 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
   });
 
   const isPending = createMutation.isPending || updateMutation.isPending;
+  const [imagesUploading, setImagesUploading] = useState(false);
+  const [imageIds, setImageIds] = useState<string[]>(() =>
+    product
+      ? [...product.images].sort((a, b) => a.sortOrder - b.sortOrder).map((image) => image.mediaId)
+      : []
+  );
 
   const showError = (error: unknown) => {
     const details = getValidationErrors(error);
@@ -92,8 +99,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
       categoryId: values.categoryId,
       price: Number(values.price),
       description: values.description.trim() || undefined,
-      // Фото пока не редактируются, но существующие привязки сохраняем.
-      imageIds: product?.images.map((image) => image.mediaId),
+      imageIds,
       ...(requireSeller ? { sellerId: values.sellerId.trim() } : {}),
     };
 
@@ -221,17 +227,24 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
           />
         ) : null}
 
-        <Text fz={12} c="dimmed">
-          {product && product.images.length > 0
-            ? 'Изображения товара сохранятся. Загрузка фото появится в следующем релизе.'
-            : 'Загрузка фото появится в следующем релизе (US-3.1). Пока товар публикуется без изображения.'}
-        </Text>
+        <ProductImagesField
+          value={imageIds}
+          onChange={setImageIds}
+          onUploadingChange={setImagesUploading}
+          disabled={isPending}
+        />
 
         <Group justify="flex-end" gap="sm">
           <Button component={Link} to={listPath} variant="default" h={44}>
             Отмена
           </Button>
-          <Button type="submit" color="brandBlue" h={44} loading={isPending}>
+          <Button
+            type="submit"
+            color="brandBlue"
+            h={44}
+            loading={isPending}
+            disabled={imagesUploading}
+          >
             {mode === 'create' ? 'Создать товар' : 'Сохранить изменения'}
           </Button>
         </Group>
