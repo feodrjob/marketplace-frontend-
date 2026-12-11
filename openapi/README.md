@@ -3,7 +3,8 @@
 Здесь лежат копии спецификаций из репозитория `marketplace-Backend`:
 
 - `auth.yaml` — `auth/resources/static/openapi/auth.yaml`;
-- `catalog.yaml` — `catalog/resources/static/openapi/catalog.yaml`.
+- `catalog.yaml` — `catalog/resources/static/openapi/catalog.yaml`, включая
+  публичный каталог и управление товарами seller/admin.
 
 Обновление контракта:
 

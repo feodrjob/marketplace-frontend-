@@ -44,10 +44,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
     return options;
   }, [categoriesQuery.data, product]);
 
-  const sellerOptions = (sellerOptionsQuery.data ?? []).map((seller) => ({
-    value: seller.id,
-    label: seller.companyName ?? seller.id,
-  }));
+  const sellerOptions = sellerOptionsQuery.data ?? [];
 
   const form = useForm<ProductFormValues>({
     initialValues: {
@@ -66,12 +63,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
     const details = getValidationErrors(error);
 
     if (details) {
-      const normalized = { ...details };
-      // Бэкенд может прислать seller_id, форма ждёт sellerId.
-      if (normalized.seller_id && !normalized.sellerId) {
-        normalized.sellerId = normalized.seller_id;
-      }
-      form.setErrors(normalized);
+      form.setErrors(details);
       return;
     }
 
@@ -143,7 +135,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
         <TextInput
           label="Название"
           required
-          maxLength={120}
+          maxLength={255}
           placeholder="Например, беспроводные наушники"
           key={form.key('title')}
           {...form.getInputProps('title')}
@@ -179,7 +171,6 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
           label="Описание"
           minRows={4}
           autosize
-          maxLength={2000}
           placeholder="Что важно знать покупателю"
           key={form.key('description')}
           {...form.getInputProps('description')}
@@ -220,12 +211,6 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
             description="Продавец не меняется при редактировании."
           />
         ) : null}
-
-        <Text fz={12} c="dimmed">
-          {product && product.images.length > 0
-            ? 'Изображения товара сохранятся. Загрузка фото появится в следующем релизе.'
-            : 'Загрузка фото появится в следующем релизе (US-3.1). Пока товар публикуется без изображения.'}
-        </Text>
 
         <Group justify="flex-end" gap="sm">
           <Button component={Link} to={listPath} variant="default" h={44}>

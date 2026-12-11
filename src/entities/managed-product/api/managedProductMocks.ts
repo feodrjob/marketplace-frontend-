@@ -68,7 +68,7 @@ function findOwnedProduct(id: string, scope: ManagedScope, userId: string): Mock
 }
 
 function validateInput(input: SaveManagedProductInput) {
-  const title = input.title.trim();
+  const title = input.title?.trim() ?? '';
 
   if (!title) {
     throw httpError(422, 'Проверьте поля товара', { title: 'Укажите название' });
@@ -79,7 +79,7 @@ function validateInput(input: SaveManagedProductInput) {
     });
   }
 
-  const category = findMockCategory(input.categoryId);
+  const category = findMockCategory(input.categoryId ?? '');
   if (!category) {
     throw httpError(422, 'Проверьте поля товара', {
       categoryId: 'Категория не найдена',
@@ -258,19 +258,22 @@ export async function listMockSellerOptions(): Promise<SellerOption[]> {
   const sellers = new Map<string, SellerOption>();
 
   for (const seller of MOCK_SELLERS) {
-    sellers.set(seller.id, { id: seller.id, companyName: seller.companyName });
+    sellers.set(seller.id, {
+      sellerId: seller.id,
+      companyName: seller.companyName,
+      email: null,
+    });
   }
   // Продавец мог появиться после создания товара и не попасть в справочник.
   for (const product of mockProducts) {
     if (!sellers.has(product.sellerId)) {
       sellers.set(product.sellerId, {
-        id: product.sellerId,
-        companyName: product.companyName,
+        sellerId: product.sellerId,
+        companyName: product.companyName ?? product.sellerId,
+        email: null,
       });
     }
   }
 
-  return [...sellers.values()].sort((a, b) =>
-    (a.companyName ?? a.id).localeCompare(b.companyName ?? b.id, 'ru')
-  );
+  return [...sellers.values()].sort((a, b) => a.companyName.localeCompare(b.companyName, 'ru'));
 }
