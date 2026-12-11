@@ -17,7 +17,8 @@ import { useDebouncedValue, useIntersection } from '@mantine/hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  type CategoryOption,
+  type CategoryGroup,
+  getCategorySlugGroups,
   getCategorySlugOptions,
   type Product,
   ProductCard,
@@ -97,25 +98,24 @@ export function CatalogPage() {
     initialValues: initialFilters,
   });
 
-  const categoryOptions = useMemo<CategoryOption[]>(
-    () => [
-      { value: 'all', label: 'Все категории' },
-      ...(categoriesQuery.data ? getCategorySlugOptions(categoriesQuery.data) : []),
-    ],
+  const categoryGroups = useMemo<CategoryGroup[]>(
+    () => (categoriesQuery.data ? getCategorySlugGroups(categoriesQuery.data) : []),
     [categoriesQuery.data]
   );
 
-  // В старых ссылках могли остаться slug'и clothes/home, которых нет на бэке.
+  // В старых ссылках могли остаться slug'и, которых нет на бэке.
   useEffect(() => {
     if (!categoriesQuery.data || form.values.category === 'all') {
       return;
     }
 
-    const valid = new Set(categoryOptions.map((option) => option.value));
+    const valid = new Set(
+      getCategorySlugOptions(categoriesQuery.data).map((option) => option.value)
+    );
     if (!valid.has(form.values.category)) {
       form.setFieldValue('category', 'all');
     }
-  }, [categoriesQuery.data, categoryOptions, form.values.category, form.setFieldValue]);
+  }, [categoriesQuery.data, form.values.category, form.setFieldValue]);
 
   const [debouncedQ] = useDebouncedValue(form.values.q, 300);
   const [debouncedPriceMin] = useDebouncedValue(form.values.priceMin, 300);
@@ -249,10 +249,12 @@ export function CatalogPage() {
           <Select
             label="Категория"
             size="sm"
+            searchable
             allowDeselect={false}
             disabled={categoriesQuery.isLoading}
             placeholder={categoriesQuery.isLoading ? 'Загрузка категорий…' : undefined}
-            data={categoryOptions}
+            nothingFoundMessage="Категории не найдены"
+            data={[{ value: 'all', label: 'Все категории' }, ...categoryGroups]}
             {...form.getInputProps('category')}
           />
 

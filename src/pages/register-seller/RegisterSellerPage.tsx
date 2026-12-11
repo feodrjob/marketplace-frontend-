@@ -11,7 +11,7 @@ import {
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { Link, useNavigate } from 'react-router-dom';
-import { type RegisterSellerFormValues, registerSellerSchema } from '@/entities/user';
+import { type RegisterSellerFormValues, registerSellerSchema } from '@/entities/user/model/schemas';
 import { useRegisterSellerMutation } from '@/features/auth-by-email';
 import { getErrorMessage, getValidationErrors } from '@/shared/lib';
 import { AuthCardLayout } from '@/shared/ui';
@@ -130,7 +130,8 @@ export function RegisterSellerPage() {
             label="Пароль"
             autoComplete="new-password"
             required
-            placeholder="Не менее 8 символов"
+            maxLength={72}
+            placeholder="От 8 до 72 символов"
             radius="sm"
             key={form.key('password')}
             {...form.getInputProps('password')}
@@ -140,6 +141,7 @@ export function RegisterSellerPage() {
             label="Повторите пароль"
             autoComplete="new-password"
             required
+            maxLength={72}
             placeholder="Повтор пароля"
             radius="sm"
             key={form.key('confirmPassword')}

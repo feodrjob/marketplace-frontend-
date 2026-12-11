@@ -1,0 +1,125 @@
+import { Button, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
+import { Link } from 'react-router-dom';
+import type { ManagedProduct, ManagedScope } from '@/entities/managed-product';
+import { Formatter, getErrorMessage } from '@/shared/lib';
+import { ProductActions } from './ProductActions';
+import { ProductStatusBadge } from './ProductStatusBadge';
+
+const SKELETON_KEYS = ['product-skeleton-1', 'product-skeleton-2', 'product-skeleton-3'] as const;
+
+interface ManagedProductsListProps {
+  scope: ManagedScope;
+  products: ManagedProduct[];
+  isLoading: boolean;
+  isError: boolean;
+  error: unknown;
+  onRetry: () => void;
+  createPath: string;
+  emptyTitle: string;
+  emptyDescription: string;
+  isFiltered: boolean;
+  onResetFilters: () => void;
+}
+
+function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedProduct }) {
+  const seller = product.companyName ?? product.sellerId;
+
+  return (
+    <Paper p="md" radius="sm" withBorder bg="white">
+      <Stack gap="sm">
+        <Group justify="space-between" align="flex-start" gap="md" wrap="nowrap">
+          <div style={{ minWidth: 0 }}>
+            <Text fz={15} fw={600} style={{ overflowWrap: 'anywhere' }}>
+              {product.title}
+            </Text>
+            <Text fz={12} c="dimmed" mt={2} style={{ overflowWrap: 'anywhere' }}>
+              {product.categoryName} · {Formatter.price(product.price)}
+              {scope === 'admin' ? ` · ${seller}` : ''} · от {Formatter.date(product.createdAt)}
+            </Text>
+          </div>
+          <ProductStatusBadge status={product.status} />
+        </Group>
+
+        {product.description ? (
+          <Text fz={13} c="dimmed" lineClamp={2} style={{ overflowWrap: 'anywhere' }}>
+            {product.description}
+          </Text>
+        ) : null}
+
+        <ProductActions scope={scope} product={product} />
+      </Stack>
+    </Paper>
+  );
+}
+
+export function ManagedProductsList({
+  scope,
+  products,
+  isLoading,
+  isError,
+  error,
+  onRetry,
+  createPath,
+  emptyTitle,
+  emptyDescription,
+  isFiltered,
+  onResetFilters,
+}: ManagedProductsListProps) {
+  if (isLoading) {
+    return (
+      <Stack gap="sm">
+        {SKELETON_KEYS.map((key) => (
+          <Skeleton key={key} height={148} radius="sm" />
+        ))}
+      </Stack>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Paper p="lg" radius="sm" withBorder ta="center">
+        <Stack gap="sm" align="center">
+          <Text fz={14} c="dimmed">
+            {getErrorMessage(error, 'Не удалось загрузить товары')}
+          </Text>
+          <Button variant="default" h={44} onClick={onRetry}>
+            Повторить
+          </Button>
+        </Stack>
+      </Paper>
+    );
+  }
+
+  if (products.length === 0) {
+    return (
+      <Paper p="lg" radius="sm" withBorder ta="center">
+        <Stack gap="sm" align="center">
+          <Text fz={15} fw={600}>
+            {isFiltered ? 'Ничего не найдено' : emptyTitle}
+          </Text>
+          <Text fz={13} c="dimmed">
+            {isFiltered ? 'По выбранным фильтрам товаров нет.' : emptyDescription}
+          </Text>
+          <Group gap="sm" justify="center">
+            {isFiltered ? (
+              <Button variant="default" h={44} onClick={onResetFilters}>
+                Сбросить фильтры
+              </Button>
+            ) : null}
+            <Button component={Link} to={createPath} color="brandBlue" h={44}>
+              Добавить товар
+            </Button>
+          </Group>
+        </Stack>
+      </Paper>
+    );
+  }
+
+  return (
+    <Stack gap="sm">
+      {products.map((product) => (
+        <ProductRow key={product.id} scope={scope} product={product} />
+      ))}
+    </Stack>
+  );
+}

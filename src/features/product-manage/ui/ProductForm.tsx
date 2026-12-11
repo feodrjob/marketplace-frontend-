@@ -1,0 +1,226 @@
+import { Alert, Button, Group, Select, Stack, Text, Textarea, TextInput } from '@mantine/core';
+import { useForm } from '@mantine/form';
+import { notifications } from '@mantine/notifications';
+import { zod4Resolver } from 'mantine-form-zod-resolver';
+import { useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  type ManagedProduct,
+  type ManagedScope,
+  type SaveManagedProductInput,
+  useCreateManagedProductMutation,
+  useSellerOptionsQuery,
+  useUpdateManagedProductMutation,
+} from '@/entities/managed-product';
+import { getCategoryOptions, useCategoriesQuery } from '@/entities/product';
+import { getErrorMessage, getValidationErrors } from '@/shared/lib';
+import { adminProductFormSchema, type ProductFormValues, productFormSchema } from '../model/schema';
+
+interface ProductFormProps {
+  scope: ManagedScope;
+  mode: 'create' | 'edit';
+  product?: ManagedProduct;
+}
+
+export function ProductForm({ scope, mode, product }: ProductFormProps) {
+  const navigate = useNavigate();
+  const isAdmin = scope === 'admin';
+  const requireSeller = isAdmin && mode === 'create';
+  const listPath = scope === 'seller' ? '/seller/products' : '/admin/products';
+
+  const categoriesQuery = useCategoriesQuery();
+  const sellerOptionsQuery = useSellerOptionsQuery(requireSeller);
+  const createMutation = useCreateManagedProductMutation(scope);
+  const updateMutation = useUpdateManagedProductMutation(scope);
+
+  const categoryOptions = useMemo(() => {
+    const options = categoriesQuery.data ? getCategoryOptions(categoriesQuery.data) : [];
+
+    // При редактировании категория может быть уже недоступна в публичном дереве.
+    if (product && !options.some((option) => option.value === product.categoryId)) {
+      return [{ value: product.categoryId, label: product.categoryName }, ...options];
+    }
+
+    return options;
+  }, [categoriesQuery.data, product]);
+
+  const sellerOptions = sellerOptionsQuery.data ?? [];
+
+  const form = useForm<ProductFormValues>({
+    initialValues: {
+      title: product?.title ?? '',
+      categoryId: product?.categoryId ?? '',
+      price: product ? String(product.price) : '',
+      description: product?.description ?? '',
+      sellerId: '',
+    },
+    validate: zod4Resolver(requireSeller ? adminProductFormSchema : productFormSchema),
+  });
+
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
+  const showError = (error: unknown) => {
+    const details = getValidationErrors(error);
+
+    if (details) {
+      form.setErrors(details);
+      return;
+    }
+
+    notifications.show({
+      color: 'red',
+      title: mode === 'create' ? 'Не удалось создать товар' : 'Не удалось сохранить изменения',
+      message: getErrorMessage(error, 'Попробуйте повторить позже'),
+    });
+  };
+
+  const handleSubmit = form.onSubmit((values) => {
+    if (mode === 'edit' && !product) {
+      return;
+    }
+
+    const input: SaveManagedProductInput = {
+      title: values.title.trim(),
+      categoryId: values.categoryId,
+      price: Number(values.price),
+      description: values.description.trim() || undefined,
+      // Фото пока не редактируются, но существующие привязки сохраняем.
+      imageIds: product?.images.map((image) => image.mediaId),
+      ...(requireSeller ? { sellerId: values.sellerId.trim() } : {}),
+    };
+
+    const options = {
+      onSuccess: (saved: ManagedProduct) => {
+        notifications.show({
+          color: 'green',
+          title: mode === 'create' ? 'Товар создан' : 'Изменения сохранены',
+          message:
+            mode === 'create'
+              ? `«${saved.title}» опубликован в каталоге.`
+              : `«${saved.title}» обновлён.`,
+        });
+        navigate(listPath);
+      },
+      onError: showError,
+    };
+
+    if (mode === 'create') {
+      createMutation.mutate(input, options);
+    } else if (product) {
+      updateMutation.mutate({ id: product.id, data: input }, options);
+    }
+  });
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <Stack gap="md">
+        {categoriesQuery.isError ? (
+          <Alert color="red" radius="sm">
+            <Group justify="space-between" align="center" gap="sm">
+              <Text fz={13}>
+                {getErrorMessage(categoriesQuery.error, 'Не удалось загрузить категории')}
+              </Text>
+              <Button
+                variant="default"
+                size="xs"
+                h={44}
+                onClick={() => void categoriesQuery.refetch()}
+              >
+                Повторить
+              </Button>
+            </Group>
+          </Alert>
+        ) : null}
+
+        <TextInput
+          label="Название"
+          required
+          maxLength={255}
+          placeholder="Например, беспроводные наушники"
+          key={form.key('title')}
+          {...form.getInputProps('title')}
+        />
+
+        <Select
+          label="Категория"
+          required
+          searchable
+          allowDeselect={false}
+          disabled={categoriesQuery.isLoading}
+          placeholder={categoriesQuery.isLoading ? 'Загрузка категорий…' : 'Выберите категорию'}
+          nothingFoundMessage="Категории не найдены"
+          data={categoryOptions}
+          key={form.key('categoryId')}
+          {...form.getInputProps('categoryId')}
+        />
+
+        <TextInput
+          label="Цена, ₽"
+          required
+          inputMode="numeric"
+          description="Целое число рублей, больше 0"
+          placeholder="4990"
+          key={form.key('price')}
+          {...form.getInputProps('price')}
+          onChange={(event) =>
+            form.setFieldValue('price', event.currentTarget.value.replace(/\D/g, ''))
+          }
+        />
+
+        <Textarea
+          label="Описание"
+          minRows={4}
+          autosize
+          placeholder="Что важно знать покупателю"
+          key={form.key('description')}
+          {...form.getInputProps('description')}
+        />
+
+        {requireSeller ? (
+          sellerOptions.length > 0 ? (
+            <Select
+              label="Продавец"
+              required
+              searchable
+              allowDeselect={false}
+              disabled={sellerOptionsQuery.isLoading}
+              placeholder="Выберите продавца"
+              description="Товар будет опубликован от имени выбранного магазина."
+              data={sellerOptions}
+              key={form.key('sellerId')}
+              {...form.getInputProps('sellerId')}
+            />
+          ) : (
+            <TextInput
+              label="ID продавца"
+              required
+              placeholder="UUID продавца"
+              description="Список продавцов недоступен — укажите идентификатор вручную."
+              disabled={sellerOptionsQuery.isLoading}
+              key={form.key('sellerId')}
+              {...form.getInputProps('sellerId')}
+            />
+          )
+        ) : null}
+
+        {isAdmin && mode === 'edit' && product ? (
+          <TextInput
+            label="Продавец"
+            value={product.companyName ?? product.sellerId}
+            disabled
+            description="Продавец не меняется при редактировании."
+          />
+        ) : null}
+
+        <Group justify="flex-end" gap="sm">
+          <Button component={Link} to={listPath} variant="default" h={44}>
+            Отмена
+          </Button>
+          <Button type="submit" color="brandBlue" h={44} loading={isPending}>
+            {mode === 'create' ? 'Создать товар' : 'Сохранить изменения'}
+          </Button>
+        </Group>
+      </Stack>
+    </form>
+  );
+}

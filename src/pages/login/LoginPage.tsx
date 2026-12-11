@@ -2,7 +2,7 @@ import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput } from '@m
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { type LoginFormValues, loginSchema } from '@/entities/user';
+import { type LoginFormValues, loginSchema } from '@/entities/user/model/schemas';
 import { useLoginMutation } from '@/features/auth-by-email';
 import { ENV } from '@/shared/config';
 import { getErrorMessage, getSafeRedirect, getValidationErrors } from '@/shared/lib';
@@ -91,6 +91,7 @@ export function LoginPage() {
             label="Пароль"
             autoComplete="current-password"
             required
+            maxLength={72}
             placeholder="Ваш пароль"
             radius="sm"
             key={form.key('password')}
@@ -110,7 +111,7 @@ export function LoginPage() {
 
           {ENV.USE_MOCKS && (
             <Text fz={12} c="dimmed" ta="center">
-              Демо-режим: войдите с email seller@t-market.ru, чтобы открыть кабинет продавца.
+              Демо-режим: seller@t-market.ru — кабинет продавца, admin@t-market.ru — модерация.
             </Text>
           )}
         </Stack>

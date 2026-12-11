@@ -11,9 +11,14 @@ import {
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { Link, useNavigate } from 'react-router-dom';
-import { type RegisterBuyerFormValues, registerBuyerSchema } from '@/entities/user';
+import { type RegisterBuyerFormValues, registerBuyerSchema } from '@/entities/user/model/schemas';
 import { useRegisterBuyerMutation } from '@/features/auth-by-email';
-import { getErrorMessage, getValidationErrors } from '@/shared/lib';
+import {
+  getErrorMessage,
+  getValidationErrors,
+  normalizePhoneNumber,
+  PHONE_MAX_LENGTH,
+} from '@/shared/lib';
 import { AuthCardLayout } from '@/shared/ui';
 
 export function RegisterPage() {
@@ -39,7 +44,7 @@ export function RegisterPage() {
         data: {
           fullName: values.fullName.trim(),
           email: values.email.trim(),
-          phone: values.phone?.trim() || undefined,
+          phone: values.phone ? normalizePhoneNumber(values.phone) || undefined : undefined,
           password: values.password,
         },
       },
@@ -97,6 +102,7 @@ export function RegisterPage() {
             label="Имя и Фамилия"
             autoComplete="name"
             required
+            maxLength={255}
             placeholder="Иван Иванов"
             radius="sm"
             key={form.key('fullName')}
@@ -118,6 +124,7 @@ export function RegisterPage() {
             label="Телефон"
             type="tel"
             autoComplete="tel"
+            maxLength={PHONE_MAX_LENGTH}
             placeholder="+7 (999) 000-00-00"
             radius="sm"
             key={form.key('phone')}
@@ -128,7 +135,8 @@ export function RegisterPage() {
             label="Пароль"
             autoComplete="new-password"
             required
-            placeholder="Не менее 8 символов"
+            maxLength={72}
+            placeholder="От 8 до 72 символов"
             radius="sm"
             key={form.key('password')}
             {...form.getInputProps('password')}
@@ -138,6 +146,7 @@ export function RegisterPage() {
             label="Повторите пароль"
             autoComplete="new-password"
             required
+            maxLength={72}
             placeholder="Повтор пароля"
             radius="sm"
             key={form.key('confirmPassword')}

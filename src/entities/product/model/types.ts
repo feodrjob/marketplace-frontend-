@@ -17,11 +17,3 @@ export interface ProductFilters {
   priceMax: string;
   sort: string;
 }
-
-export interface CreateProductData {
-  title: string;
-  category: string;
-  price: number;
-  description?: string;
-  imageIds?: string[];
-}

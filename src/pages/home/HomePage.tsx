@@ -19,7 +19,7 @@ const FEATURES = [
 ] as const;
 
 export function HomePage() {
-  const { isAuthenticated, isSeller } = useAuth();
+  const { isAuthenticated, isSeller, isAdmin } = useAuth();
 
   return (
     <Stack gap={28}>
@@ -36,10 +36,25 @@ export function HomePage() {
             Перейти в каталог
           </Button>
 
-          {isSeller ? (
-            <Button component={Link} to="/seller/products/new" variant="default" radius="sm" h={44}>
-              Добавить товар
+          {isAdmin ? (
+            <Button component={Link} to="/admin/products" variant="default" radius="sm" h={44}>
+              Модерация товаров
             </Button>
+          ) : isSeller ? (
+            <>
+              <Button component={Link} to="/seller/products" variant="default" radius="sm" h={44}>
+                Мои товары
+              </Button>
+              <Button
+                component={Link}
+                to="/seller/products/new"
+                variant="default"
+                radius="sm"
+                h={44}
+              >
+                Добавить товар
+              </Button>
+            </>
           ) : !isAuthenticated ? (
             <Button component={Link} to="/register/seller" variant="default" radius="sm" h={44}>
               Стать продавцом
