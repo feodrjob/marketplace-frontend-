@@ -32,7 +32,7 @@ function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedP
             <Text fz={15} fw={600} style={{ overflowWrap: 'anywhere' }}>
               {product.title}
             </Text>
-            <Text fz={12} c="dimmed" mt={2}>
+            <Text fz={12} c="dimmed" mt={2} style={{ overflowWrap: 'anywhere' }}>
               {product.categoryName} · {Formatter.price(product.price)}
               {scope === 'admin' ? ` · ${seller}` : ''} · от {Formatter.date(product.createdAt)}
             </Text>
@@ -41,7 +41,7 @@ function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedP
         </Group>
 
         {product.description ? (
-          <Text fz={13} c="dimmed" lineClamp={2}>
+          <Text fz={13} c="dimmed" lineClamp={2} style={{ overflowWrap: 'anywhere' }}>
             {product.description}
           </Text>
         ) : null}
