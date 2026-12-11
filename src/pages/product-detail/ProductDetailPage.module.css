@@ -21,7 +21,8 @@
 
 @media (max-width: 767px) {
   .layout {
-    grid-template-columns: 1fr;
+    /* minmax(0, 1fr), а не 1fr: иначе ряд миниатюр растягивает страницу шире экрана. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
 }
@@ -31,6 +32,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
+  min-width: 0;
   aspect-ratio: 4 / 3;
   max-height: 360px;
   background: var(--mantine-color-gray-1);
@@ -62,6 +64,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .imageImg {
@@ -157,8 +160,17 @@
 .thumbs {
   display: flex;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   padding-bottom: 2px;
+}
+
+@media (max-width: 767px) {
+  .thumbs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
 }
 
 .thumb {
