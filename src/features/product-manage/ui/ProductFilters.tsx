@@ -1,5 +1,5 @@
 import { Button, Group, Paper, Select, SimpleGrid } from '@mantine/core';
-import type { ManagedProductStatus, SellerOption } from '@/entities/managed-product';
+import type { ManagedProductStatus, SellerSelectOption } from '@/entities/managed-product';
 import type { CategoryOption } from '@/entities/product';
 
 const STATUS_OPTIONS = [
@@ -14,7 +14,7 @@ interface ProductFiltersProps {
   categoryId: string;
   sellerId: string;
   categories: CategoryOption[];
-  sellers: SellerOption[];
+  sellers: SellerSelectOption[];
   showSeller: boolean;
   categoriesLoading?: boolean;
   sellersLoading?: boolean;
@@ -39,13 +39,7 @@ export function ProductFilters({
   onReset,
 }: ProductFiltersProps) {
   const categoryOptions = [{ value: 'all', label: 'Все категории' }, ...categories];
-  const sellerOptions = [
-    { value: 'all', label: 'Все продавцы' },
-    ...sellers.map((seller) => ({
-      value: seller.id,
-      label: seller.companyName ?? seller.id,
-    })),
-  ];
+  const sellerOptions = [{ value: 'all', label: 'Все продавцы' }, ...sellers];
 
   return (
     <Paper p="md" radius="sm" withBorder bg="white">

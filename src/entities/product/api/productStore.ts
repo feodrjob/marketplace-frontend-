@@ -6,6 +6,7 @@ export type MockProductStatus = 'ACTIVE' | 'HIDDEN' | 'ARCHIVED';
 
 export interface MockCategory {
   id: string;
+  parentId: string | null;
   name: string;
   slug: string;
   sortOrder: number;
@@ -24,27 +25,118 @@ export interface MockProduct extends Product {
 
 export const MOCK_CATEGORY_IDS: Record<string, string> = {
   electronics: '11111111-1111-1111-1111-111111111111',
+  smartphones: '11111111-1111-1111-1111-111111111112',
+  audio: '11111111-1111-1111-1111-111111111113',
+  headphones: '11111111-1111-1111-1111-111111111114',
+  computers: '11111111-1111-1111-1111-111111111115',
+  gadgets: '11111111-1111-1111-1111-111111111116',
   clothes: '22222222-2222-2222-2222-222222222222',
+  clothing: '22222222-2222-2222-2222-222222222223',
+  shoes: '22222222-2222-2222-2222-222222222224',
+  accessories: '22222222-2222-2222-2222-222222222225',
   home: '33333333-3333-3333-3333-333333333333',
+  lighting: '33333333-3333-3333-3333-333333333334',
+  kitchen: '33333333-3333-3333-3333-333333333335',
+  textiles: '33333333-3333-3333-3333-333333333336',
 };
 
 export const MOCK_CATEGORIES: MockCategory[] = [
   {
     id: MOCK_CATEGORY_IDS.electronics,
+    parentId: null,
     name: PRODUCT_CATEGORY_LABELS.electronics,
     slug: 'electronics',
     sortOrder: 1,
   },
   {
+    id: MOCK_CATEGORY_IDS.smartphones,
+    parentId: MOCK_CATEGORY_IDS.electronics,
+    name: 'Смартфоны',
+    slug: 'smartphones',
+    sortOrder: 1,
+  },
+  {
+    id: MOCK_CATEGORY_IDS.audio,
+    parentId: MOCK_CATEGORY_IDS.electronics,
+    name: 'Аудио',
+    slug: 'audio',
+    sortOrder: 2,
+  },
+  {
+    id: MOCK_CATEGORY_IDS.headphones,
+    parentId: MOCK_CATEGORY_IDS.audio,
+    name: 'Наушники',
+    slug: 'headphones',
+    sortOrder: 1,
+  },
+  {
+    id: MOCK_CATEGORY_IDS.computers,
+    parentId: MOCK_CATEGORY_IDS.electronics,
+    name: 'Компьютеры',
+    slug: 'computers',
+    sortOrder: 3,
+  },
+  {
+    id: MOCK_CATEGORY_IDS.gadgets,
+    parentId: MOCK_CATEGORY_IDS.electronics,
+    name: 'Гаджеты',
+    slug: 'gadgets',
+    sortOrder: 4,
+  },
+  {
     id: MOCK_CATEGORY_IDS.clothes,
+    parentId: null,
     name: PRODUCT_CATEGORY_LABELS.clothes,
     slug: 'clothes',
     sortOrder: 2,
   },
   {
+    id: MOCK_CATEGORY_IDS.clothing,
+    parentId: MOCK_CATEGORY_IDS.clothes,
+    name: 'Одежда',
+    slug: 'clothing',
+    sortOrder: 1,
+  },
+  {
+    id: MOCK_CATEGORY_IDS.shoes,
+    parentId: MOCK_CATEGORY_IDS.clothes,
+    name: 'Обувь',
+    slug: 'shoes',
+    sortOrder: 2,
+  },
+  {
+    id: MOCK_CATEGORY_IDS.accessories,
+    parentId: MOCK_CATEGORY_IDS.clothes,
+    name: 'Аксессуары',
+    slug: 'accessories',
+    sortOrder: 3,
+  },
+  {
     id: MOCK_CATEGORY_IDS.home,
+    parentId: null,
     name: PRODUCT_CATEGORY_LABELS.home,
     slug: 'home',
+    sortOrder: 3,
+  },
+  {
+    id: MOCK_CATEGORY_IDS.lighting,
+    parentId: MOCK_CATEGORY_IDS.home,
+    name: 'Освещение',
+    slug: 'lighting',
+    sortOrder: 1,
+  },
+  {
+    id: MOCK_CATEGORY_IDS.kitchen,
+    parentId: MOCK_CATEGORY_IDS.home,
+    name: 'Посуда',
+    slug: 'kitchen',
+    sortOrder: 2,
+  },
+  {
+    id: MOCK_CATEGORY_IDS.textiles,
+    parentId: MOCK_CATEGORY_IDS.home,
+    name: 'Текстиль',
+    slug: 'textiles',
     sortOrder: 3,
   },
 ];
@@ -274,8 +366,41 @@ const SEED_STATUS: Record<number, MockProductStatus> = {
 // Эти товары уже встречались в заказах: удаление переведёт их в архив.
 const SEED_WITH_ORDERS = new Set([0, 2, 8, 20]);
 
+// Товары лежат в листовых категориях, как на реальном бэкенде.
+const SEED_CATEGORY_SLUGS: Record<number, string> = {
+  0: 'headphones',
+  1: 'gadgets',
+  2: 'computers',
+  3: 'audio',
+  4: 'clothing',
+  5: 'clothing',
+  6: 'clothing',
+  7: 'shoes',
+  8: 'accessories',
+  9: 'lighting',
+  10: 'kitchen',
+  11: 'textiles',
+  12: 'headphones',
+  13: 'computers',
+  14: 'computers',
+  15: 'computers',
+  16: 'clothing',
+  17: 'clothing',
+  18: 'clothing',
+  19: 'kitchen',
+  20: 'kitchen',
+  21: 'kitchen',
+  22: 'accessories',
+  23: 'computers',
+  24: 'lighting',
+  25: 'clothing',
+  26: 'textiles',
+  27: 'gadgets',
+};
+
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MOCK_PRODUCTS_KEY = 'mock_products_v1';
+// v2: у категорий появились подкатегории, старые seed-товары нужно пересобрать.
+const MOCK_PRODUCTS_KEY = 'mock_products_v2';
 
 function isStoredProduct(value: unknown): value is MockProduct {
   if (typeof value !== 'object' || value === null) {
@@ -331,7 +456,9 @@ export function persistMockProducts(): void {
 function buildSeedProducts(): MockProduct[] {
   return PRODUCT_SEEDS.map((seed, index) => {
     const createdAt = new Date(Date.now() - index * DAY_MS).toISOString();
-    const categoryId = MOCK_CATEGORY_IDS[seed.category] ?? seed.category;
+    const categorySlug = SEED_CATEGORY_SLUGS[index] ?? seed.category;
+    const category = MOCK_CATEGORIES.find((item) => item.slug === categorySlug);
+    const categoryId = category?.id ?? MOCK_CATEGORY_IDS[seed.category] ?? seed.category;
 
     return {
       id: `product-${index + 1}`,
@@ -339,8 +466,8 @@ function buildSeedProducts(): MockProduct[] {
       description: seed.description ?? null,
       price: seed.price,
       categoryId,
-      categoryName: PRODUCT_CATEGORY_LABELS[seed.category] ?? seed.category,
-      categorySlug: seed.category,
+      categoryName: category?.name ?? PRODUCT_CATEGORY_LABELS[seed.category] ?? seed.category,
+      categorySlug,
       images: [],
       sellerId: seed.seller.id,
       companyName: seed.seller.companyName,

@@ -13,6 +13,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/entities/user';
 import { useLogoutMutation } from '@/features/auth-by-email';
+import classes from './ProfilePage.module.css';
 
 export function ProfilePage() {
   const { user } = useAuth();
@@ -63,7 +64,7 @@ export function ProfilePage() {
               <Text fz={13} fw={500} c="dimmed">
                 Имя
               </Text>
-              <Text fz={13} fw={600}>
+              <Text fz={13} fw={600} className={classes.value}>
                 {user.fullName}
               </Text>
             </>
@@ -72,14 +73,18 @@ export function ProfilePage() {
           <Text fz={13} fw={500} c="dimmed">
             Email
           </Text>
-          <Text fz={13}>{user.email}</Text>
+          <Text fz={13} className={classes.value}>
+            {user.email}
+          </Text>
 
           {user.phone && (
             <>
               <Text fz={13} fw={500} c="dimmed">
                 Телефон
               </Text>
-              <Text fz={13}>{user.phone}</Text>
+              <Text fz={13} className={classes.value}>
+                {user.phone}
+              </Text>
             </>
           )}
 
@@ -93,7 +98,9 @@ export function ProfilePage() {
               <Text fz={13} fw={500} c="dimmed">
                 Компания
               </Text>
-              <Text fz={13}>{user.companyName}</Text>
+              <Text fz={13} className={classes.value}>
+                {user.companyName}
+              </Text>
             </>
           )}
 
@@ -111,7 +118,9 @@ export function ProfilePage() {
               <Text fz={13} fw={500} c="dimmed">
                 Описание
               </Text>
-              <Text fz={13}>{user.description}</Text>
+              <Text fz={13} className={classes.value}>
+                {user.description}
+              </Text>
             </>
           )}
 
@@ -120,7 +129,9 @@ export function ProfilePage() {
               <Text fz={13} fw={500} c="dimmed">
                 Отдел
               </Text>
-              <Text fz={13}>{user.department}</Text>
+              <Text fz={13} className={classes.value}>
+                {user.department}
+              </Text>
             </>
           )}
         </SimpleGrid>

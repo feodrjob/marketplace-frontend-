@@ -1,20 +1,17 @@
 import { Button, Stack } from '@mantine/core';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useManagedProductsQuery } from '@/entities/managed-product';
 import { getCategoryOptions, useCategoriesQuery } from '@/entities/product';
 import {
-  buildManagedListSearchParams,
-  type ManagedListState,
   ManagedPageHeader,
   ManagedProductsList,
   ManagedProductsPagination,
   ProductFilters,
-  parseManagedListState,
+  useManagedListQuery,
 } from '@/features/product-manage';
 
 export function SellerProductsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const state = parseManagedListState(searchParams, false);
+  const { state, applyFilters, reset: resetFilters, setPage } = useManagedListQuery(false);
 
   const categoriesQuery = useCategoriesQuery();
   const productsQuery = useManagedProductsQuery(
@@ -25,21 +22,6 @@ export function SellerProductsPage() {
 
   const categoryOptions = categoriesQuery.data ? getCategoryOptions(categoriesQuery.data) : [];
   const isFiltered = state.status !== 'ALL' || Boolean(state.categoryId);
-
-  const applyFilters = (patch: Partial<ManagedListState>) => {
-    const next = { ...state, ...patch, page: 0 };
-    setSearchParams(buildManagedListSearchParams(next, false), { replace: true });
-  };
-
-  const resetFilters = () => {
-    setSearchParams(new URLSearchParams(), { replace: true });
-  };
-
-  const setPage = (page: number) => {
-    setSearchParams(buildManagedListSearchParams({ ...state, page }, false), {
-      replace: true,
-    });
-  };
 
   return (
     <Stack gap={20}>

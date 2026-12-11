@@ -60,3 +60,48 @@ export function getCategorySlugOptions(categories: CategoryResponse[]): Category
   walk(categories, '');
   return options;
 }
+
+export interface CategoryGroup {
+  group: string;
+  items: CategoryOption[];
+}
+
+/**
+ * Группы для одного Select: корневая категория — заголовок,
+ * листья внутри — выбираемые значения. Так дерево остаётся читаемым,
+ * но фильтр не разрастается на два поля.
+ */
+export function getCategorySlugGroups(categories: CategoryResponse[]): CategoryGroup[] {
+  const groups: CategoryGroup[] = [];
+
+  for (const root of categories) {
+    if (root.children.length === 0) {
+      groups.push({
+        group: root.name,
+        items: [{ value: root.slug, label: root.name }],
+      });
+      continue;
+    }
+
+    const items: CategoryOption[] = [];
+
+    const walk = (nodes: CategoryResponse[], parentLabel: string) => {
+      for (const node of nodes) {
+        const label = parentLabel ? `${parentLabel} / ${node.name}` : node.name;
+
+        if (node.children.length === 0) {
+          items.push({ value: node.slug, label });
+        } else {
+          walk(node.children, label);
+        }
+      }
+    };
+
+    walk(root.children, '');
+    if (items.length > 0) {
+      groups.push({ group: root.name, items });
+    }
+  }
+
+  return groups;
+}

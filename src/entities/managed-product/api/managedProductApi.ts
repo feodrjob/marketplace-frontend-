@@ -1,4 +1,18 @@
-import { apiClient } from '@/shared/api';
+import {
+  createAdminProduct,
+  createSellerProduct,
+  deleteAdminProduct,
+  deleteSellerProduct,
+  getAdminProduct,
+  getSellerProduct,
+  listAdminProducts,
+  listSellerProducts,
+  searchAdminSellers,
+  updateAdminProduct,
+  updateAdminProductStatus,
+  updateSellerProduct,
+  updateSellerProductStatus,
+} from '@/shared/api/generated/catalog';
 import { ENV } from '@/shared/config';
 import type {
   ManagedProduct,
@@ -17,72 +31,23 @@ async function loadMocks() {
   return import('./managedProductMocks');
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isManagedProductStatus(value: unknown): value is ManagedProductStatus {
-  return value === 'ACTIVE' || value === 'HIDDEN' || value === 'ARCHIVED';
-}
-
-function isManagedProduct(value: unknown): value is ManagedProduct {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  return (
-    typeof value.id === 'string' &&
-    typeof value.title === 'string' &&
-    typeof value.price === 'number' &&
-    typeof value.categoryId === 'string' &&
-    typeof value.categoryName === 'string' &&
-    typeof value.categorySlug === 'string' &&
-    Array.isArray(value.images) &&
-    typeof value.sellerId === 'string' &&
-    (value.companyName === null || typeof value.companyName === 'string') &&
-    typeof value.createdAt === 'string' &&
-    typeof value.updatedAt === 'string' &&
-    isManagedProductStatus(value.status)
-  );
-}
-
-function isManagedProductPage(value: unknown): value is ManagedProductPage {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  return (
-    Array.isArray(value.items) &&
-    value.items.every(isManagedProduct) &&
-    typeof value.page === 'number' &&
-    typeof value.size === 'number' &&
-    typeof value.total === 'number'
-  );
-}
-
-function parseProduct(value: unknown): ManagedProduct {
-  if (!isManagedProduct(value)) {
-    throw new Error('Некорректный ответ API: ожидался товар кабинета');
-  }
-  return value;
-}
-
-function parsePage(value: unknown): ManagedProductPage {
-  if (!isManagedProductPage(value)) {
-    throw new Error('Некорректный ответ API: ожидался список товаров');
-  }
-  return value;
+interface ManagedListParams {
+  page: number;
+  size: number;
+  'f[status]'?: string;
+  'f[categoryId]'?: string;
+  'f[sellerId]'?: string;
 }
 
 function buildListParams(
   filters: ManagedProductFilters,
   page: number,
   size: number
-): Record<string, string | number> {
-  const params: Record<string, string | number> = { page, size };
+): ManagedListParams {
+  const params: ManagedListParams = { page, size };
 
   if (filters.status !== 'ALL') {
-    params.status = filters.status;
+    params['f[status]'] = filters.status;
   }
   if (filters.categoryId) {
     params['f[categoryId]'] = filters.categoryId;
@@ -94,12 +59,25 @@ function buildListParams(
   return params;
 }
 
+interface StatusVariables {
+  id: string;
+  status: Extract<ManagedProductStatus, 'ACTIVE' | 'HIDDEN'>;
+}
+
+function updateStatus(
+  scope: ManagedScope,
+  { id, status }: StatusVariables
+): Promise<ManagedProduct> {
+  return scope === 'admin'
+    ? updateAdminProductStatus(id, { status })
+    : updateSellerProductStatus(id, { status });
+}
+
 /**
- * Временный адаптер под US-3.2–3.4.
- *
- * OpenAPI этих ручек ещё нет, поэтому вызовы написаны руками по
- * api_specification.md. Когда бэкенд отдаст контракт, здесь появится
- * сгенерированный Orval-клиент, а этот файл можно будет удалить.
+ * Тонкая обёртка над Orval-клиентом. Нужна, чтобы:
+ * - сохранить моки для локальной разработки без бэкенда;
+ * - выбрать seller/admin endpoint по scope;
+ * - не размазывать эту развилку по хукам и страницам.
  */
 export const managedProductApi = {
   list: async (
@@ -113,11 +91,8 @@ export const managedProductApi = {
       return mocks.listMockManagedProducts(scope, filters, page, size);
     }
 
-    const response = await apiClient.get<unknown>(`/${scope}/products`, {
-      params: buildListParams(filters, page, size),
-    });
-
-    return parsePage(response.data);
+    const params = buildListParams(filters, page, size);
+    return scope === 'admin' ? listAdminProducts(params) : listSellerProducts(params);
   },
 
   get: async (scope: ManagedScope, id: string): Promise<ManagedProduct> => {
@@ -126,19 +101,7 @@ export const managedProductApi = {
       return mocks.getMockManagedProduct(scope, id);
     }
 
-    // Отдельного GET /{scope}/products/{id} в контракте нет, поэтому ищем
-    // товар на первой странице списка. Достаточно для MVP, позже заменим.
-    const response = await apiClient.get<unknown>(`/${scope}/products`, {
-      params: { size: MAX_PAGE_SIZE },
-    });
-    const page = parsePage(response.data);
-    const product = page.items.find((item) => item.id === id);
-
-    if (!product) {
-      throw new Error('Товар не найден');
-    }
-
-    return product;
+    return scope === 'admin' ? getAdminProduct(id) : getSellerProduct(id);
   },
 
   create: async (scope: ManagedScope, input: SaveManagedProductInput): Promise<ManagedProduct> => {
@@ -147,8 +110,7 @@ export const managedProductApi = {
       return mocks.createMockManagedProduct(scope, input);
     }
 
-    const response = await apiClient.post<unknown>(`/${scope}/products`, input);
-    return parseProduct(response.data);
+    return scope === 'admin' ? createAdminProduct(input) : createSellerProduct(input);
   },
 
   update: async (
@@ -161,8 +123,7 @@ export const managedProductApi = {
       return mocks.updateMockManagedProduct(scope, id, input);
     }
 
-    const response = await apiClient.put<unknown>(`/${scope}/products/${id}`, input);
-    return parseProduct(response.data);
+    return scope === 'admin' ? updateAdminProduct(id, input) : updateSellerProduct(id, input);
   },
 
   updateStatus: async (
@@ -175,12 +136,7 @@ export const managedProductApi = {
       return mocks.setMockManagedProductStatus(scope, id, status);
     }
 
-    // В документированном контракте PATCH статуса есть только у продавца.
-    // Админский путь — временная договорённость до появления контракта.
-    const path =
-      scope === 'admin' ? `/admin/products/${id}/status` : `/seller/products/${id}/status`;
-    const response = await apiClient.patch<unknown>(path, { status });
-    return parseProduct(response.data);
+    return updateStatus(scope, { id, status });
   },
 
   remove: async (scope: ManagedScope, id: string): Promise<void> => {
@@ -190,13 +146,13 @@ export const managedProductApi = {
       return;
     }
 
-    await apiClient.delete(`/${scope}/products/${id}`);
+    await (scope === 'admin' ? deleteAdminProduct(id) : deleteSellerProduct(id));
   },
 
   /**
-   * Временный список продавцов для админской формы.
-   * В моках отдаём фиксированный справочник, в реальном режиме собираем
-   * продавцов из /admin/products. Заменим, когда появится /admin/sellers.
+   * Справочник продавцов для админской формы.
+   * Backend отдаёт не больше 100 записей за запрос, поэтому без поиска
+   * выбираем первый максимум. Полноценный поиск появится вместе с async-select.
    */
   listSellerOptions: async (): Promise<SellerOption[]> => {
     if (ENV.USE_MOCKS) {
@@ -204,21 +160,7 @@ export const managedProductApi = {
       return mocks.listMockSellerOptions();
     }
 
-    const response = await apiClient.get<unknown>('/admin/products', {
-      params: { size: MAX_PAGE_SIZE },
-    });
-    const page = parsePage(response.data);
-    const sellers = new Map<string, SellerOption>();
-
-    for (const product of page.items) {
-      if (!sellers.has(product.sellerId)) {
-        sellers.set(product.sellerId, {
-          id: product.sellerId,
-          companyName: product.companyName,
-        });
-      }
-    }
-
-    return [...sellers.values()];
+    const page = await searchAdminSellers({ q: '', page: 0, size: MAX_PAGE_SIZE });
+    return page.items;
   },
 };
