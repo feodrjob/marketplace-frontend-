@@ -1,4 +1,5 @@
 import { Button, Group, Text } from '@mantine/core';
+import { getPaginationMeta } from '@/shared/lib';
 
 interface ManagedProductsPaginationProps {
   page: number;
@@ -17,8 +18,7 @@ export function ManagedProductsPagination({
     return null;
   }
 
-  const totalPages = Math.max(1, Math.ceil(total / size));
-  const shown = Math.min((page + 1) * size, total);
+  const { totalPages, shown, hasPrevious, hasNext } = getPaginationMeta(page, size, total);
 
   if (totalPages <= 1) {
     return (
@@ -38,7 +38,7 @@ export function ManagedProductsPagination({
         <Button
           variant="default"
           h={44}
-          disabled={page === 0}
+          disabled={!hasPrevious}
           onClick={() => onPageChange(page - 1)}
         >
           Назад
@@ -46,12 +46,7 @@ export function ManagedProductsPagination({
         <Text fz={13} style={{ whiteSpace: 'nowrap' }}>
           Страница {page + 1} из {totalPages}
         </Text>
-        <Button
-          variant="default"
-          h={44}
-          disabled={page + 1 >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-        >
+        <Button variant="default" h={44} disabled={!hasNext} onClick={() => onPageChange(page + 1)}>
           Вперёд
         </Button>
       </Group>
