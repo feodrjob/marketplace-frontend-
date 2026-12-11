@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Formatter } from '@/shared/lib';
 import { isProductNew } from '../../model/product';
 import type { Product } from '../../model/types';
+import { ProductImage } from '../ProductImage';
 import classes from './ProductCard.module.css';
 
 interface ProductCardProps {
@@ -11,6 +12,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const sellerName = product.companyName ?? 'Магазин';
+  const firstImage = [...product.images].sort((a, b) => a.sortOrder - b.sortOrder)[0];
 
   return (
     <Card
@@ -24,7 +26,12 @@ export function ProductCard({ product }: ProductCardProps) {
     >
       <Card.Section>
         <div className={classes.image}>
-          <span className={classes.imageLabel}>Без фото</span>
+          <ProductImage
+            mediaId={firstImage?.mediaId}
+            alt={product.title}
+            className={classes.imageImg}
+            fallbackClassName={classes.imageLabel}
+          />
         </div>
       </Card.Section>
 
