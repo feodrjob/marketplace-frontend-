@@ -1,23 +1,18 @@
-import type { Product } from '@/entities/product/model/types';
+import type {
+  ManagedProductPageResponse,
+  ManagedProductResponse,
+  SaveProductRequest,
+  SellerOptionResponse,
+} from '@/shared/api/generated/catalog';
 
-export type ManagedProductStatus = 'ACTIVE' | 'HIDDEN' | 'ARCHIVED';
+export type ManagedProductStatus = ManagedProductResponse['status'];
 
 export type ManagedScope = 'seller' | 'admin';
 
-/**
- * Товар глазами кабинета: публичный ProductResponse плюс статус,
- * которого нет в витринном контракте.
- */
-export interface ManagedProduct extends Product {
-  status: ManagedProductStatus;
-}
+/** Товар глазами кабинета: публичные поля плюс статус модерации. */
+export type ManagedProduct = ManagedProductResponse;
 
-export interface ManagedProductPage {
-  items: ManagedProduct[];
-  page: number;
-  size: number;
-  total: number;
-}
+export type ManagedProductPage = ManagedProductPageResponse;
 
 export interface ManagedProductFilters {
   status: ManagedProductStatus | 'ALL';
@@ -25,17 +20,11 @@ export interface ManagedProductFilters {
   sellerId: string;
 }
 
-export interface SaveManagedProductInput {
-  title: string;
-  categoryId: string;
-  price: number;
-  description?: string;
-  imageIds?: string[];
-  /** Только для создания админом: продавец, за которого публикуется товар. */
-  sellerId?: string;
-}
+export type SaveManagedProductInput = SaveProductRequest;
 
-export interface SellerOption {
-  id: string;
-  companyName: string | null;
+export type SellerOption = SellerOptionResponse;
+
+export interface SellerSelectOption {
+  value: string;
+  label: string;
 }

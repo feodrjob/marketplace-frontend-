@@ -45,7 +45,7 @@ export function Header() {
           ) : isAuthenticated && user ? (
             <Group gap={6} align="center" wrap="nowrap">
               <Link to="/profile" className={classes.userLink} title="Перейти в профиль">
-                <Text fz={13} fw={500} style={{ whiteSpace: 'nowrap' }}>
+                <Text fz={13} fw={500} className={classes.userName}>
                   {user.fullName ?? user.email}
                 </Text>
               </Link>

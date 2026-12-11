@@ -7,6 +7,7 @@ export type {
   ManagedScope,
   SaveManagedProductInput,
   SellerOption,
+  SellerSelectOption,
 } from './model/types';
 export {
   useCreateManagedProductMutation,
