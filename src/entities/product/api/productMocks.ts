@@ -1,6 +1,7 @@
 import type { AxiosRequestConfig } from 'axios';
+import type { CategoryResponse } from '@/shared/api/generated/catalog';
 import type { Product, ProductFilters, ProductListResponse } from '../model/types';
-import { cloneMockProduct, MOCK_CATEGORIES, mockProducts } from './productStore';
+import { cloneMockProduct, MOCK_CATEGORIES, type MockCategory, mockProducts } from './productStore';
 
 const PAGE_SIZE = 20;
 
@@ -115,6 +116,31 @@ function parseMockFilters(params: Record<string, unknown>): ProductFilters {
   };
 }
 
+function buildCategoryTree(): CategoryResponse[] {
+  const byParent = new Map<string | null, MockCategory[]>();
+
+  for (const category of MOCK_CATEGORIES) {
+    const siblings = byParent.get(category.parentId) ?? [];
+    siblings.push(category);
+    byParent.set(category.parentId, siblings);
+  }
+
+  const toResponse = (category: MockCategory): CategoryResponse => ({
+    id: category.id,
+    parentId: category.parentId,
+    name: category.name,
+    slug: category.slug,
+    sortOrder: category.sortOrder,
+    children: (byParent.get(category.id) ?? [])
+      .sort((left, right) => left.sortOrder - right.sortOrder)
+      .map(toResponse),
+  });
+
+  return (byParent.get(null) ?? [])
+    .sort((left, right) => left.sortOrder - right.sortOrder)
+    .map(toResponse);
+}
+
 /**
  * Отвечает на запросы сгенерированных Orval-хуков каталога, пока включены моки.
  * Живёт только в dev: модуль подгружается динамически из main.tsx.
@@ -124,14 +150,7 @@ export async function respondToProductMock(config: AxiosRequestConfig): Promise<
   const method = (config.method ?? 'get').toUpperCase();
 
   if (method === 'GET' && url === '/api/v1/catalog/categories') {
-    return MOCK_CATEGORIES.map((category) => ({
-      id: category.id,
-      parentId: null,
-      name: category.name,
-      slug: category.slug,
-      sortOrder: category.sortOrder,
-      children: [],
-    }));
+    return buildCategoryTree();
   }
 
   if (method === 'GET' && url === '/api/v1/catalog/products') {

@@ -1,6 +1,8 @@
 export {
+  type CategoryGroup,
   type CategoryOption,
   getCategoryOptions,
+  getCategorySlugGroups,
   getCategorySlugOptions,
   getProductCategoryLabel,
   PRODUCT_CATEGORY_LABELS,
