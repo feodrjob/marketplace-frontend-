@@ -2,7 +2,7 @@ import { Alert, Button, Group, Select, Stack, Text, Textarea, TextInput } from '
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   type ManagedProduct,
@@ -12,6 +12,7 @@ import {
   useSellerOptionsQuery,
   useUpdateManagedProductMutation,
 } from '@/entities/managed-product';
+import { deleteMediaSilently } from '@/entities/media';
 import { getCategoryOptions, useCategoriesQuery } from '@/entities/product';
 import { ProductImagesField } from '@/features/product-images';
 import { getErrorMessage, getValidationErrors } from '@/shared/lib';
@@ -59,12 +60,31 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
   });
 
   const isPending = createMutation.isPending || updateMutation.isPending;
-  const [imagesUploading, setImagesUploading] = useState(false);
+  const [imagesBusy, setImagesBusy] = useState(false);
   const [imageIds, setImageIds] = useState<string[]>(() =>
     product
       ? [...product.images].sort((a, b) => a.sortOrder - b.sortOrder).map((image) => image.mediaId)
       : []
   );
+  const newMediaIdsRef = useRef<Set<string>>(new Set());
+  const savedRef = useRef(false);
+
+  const handleNewMediaIdsChange = useCallback((mediaIds: string[]) => {
+    newMediaIdsRef.current = new Set(mediaIds);
+  }, []);
+
+  // Несохранённые загрузки удаляем из Media при уходе из формы.
+  useEffect(() => {
+    return () => {
+      if (savedRef.current) {
+        return;
+      }
+
+      for (const mediaId of newMediaIdsRef.current) {
+        void deleteMediaSilently(mediaId);
+      }
+    };
+  }, []);
 
   const showError = (error: unknown) => {
     const details = getValidationErrors(error);
@@ -97,6 +117,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
 
     const options = {
       onSuccess: (saved: ManagedProduct) => {
+        savedRef.current = true;
         notifications.show({
           color: 'green',
           title: mode === 'create' ? 'Товар создан' : 'Изменения сохранены',
@@ -221,7 +242,8 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
         <ProductImagesField
           value={imageIds}
           onChange={setImageIds}
-          onUploadingChange={setImagesUploading}
+          onNewMediaIdsChange={handleNewMediaIdsChange}
+          onBusyChange={setImagesBusy}
           disabled={isPending}
         />
 
@@ -229,13 +251,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
           <Button component={Link} to={listPath} variant="default" h={44}>
             Отмена
           </Button>
-          <Button
-            type="submit"
-            color="brandBlue"
-            h={44}
-            loading={isPending}
-            disabled={imagesUploading}
-          >
+          <Button type="submit" color="brandBlue" h={44} loading={isPending} disabled={imagesBusy}>
             {mode === 'create' ? 'Создать товар' : 'Сохранить изменения'}
           </Button>
         </Group>

@@ -1,7 +1,12 @@
-import { ActionIcon, Badge, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { type ChangeEvent, type DragEvent, useRef, useState } from 'react';
-import { uploadProductImage, useDeleteMediaMutation, useMediaQuery } from '@/entities/media';
+import { type ChangeEvent, type DragEvent, useEffect, useRef, useState } from 'react';
+import {
+  deleteMediaSilently,
+  uploadProductImage,
+  useDeleteMediaMutation,
+  useMediaQuery,
+} from '@/entities/media';
 import {
   compressImageToWebp,
   getErrorMessage,
@@ -15,7 +20,8 @@ import classes from './ProductImagesField.module.css';
 interface ProductImagesFieldProps {
   value: string[];
   onChange: (mediaIds: string[]) => void;
-  onUploadingChange?: (uploading: boolean) => void;
+  onNewMediaIdsChange?: (mediaIds: string[]) => void;
+  onBusyChange?: (busy: boolean) => void;
   disabled?: boolean;
 }
 
@@ -25,6 +31,7 @@ interface ImageCardProps {
   index: number;
   total: number;
   disabled: boolean;
+  deleting: boolean;
   onRemove: () => void;
   onMove: (direction: -1 | 1) => void;
 }
@@ -35,6 +42,7 @@ function ImageCard({
   index,
   total,
   disabled,
+  deleting,
   onRemove,
   onMove,
 }: ImageCardProps) {
@@ -92,6 +100,7 @@ function ImageCard({
           size={44}
           aria-label="Удалить фото"
           disabled={disabled}
+          loading={deleting}
           onClick={onRemove}
         >
           ×
@@ -104,28 +113,130 @@ function ImageCard({
 export function ProductImagesField({
   value,
   onChange,
-  onUploadingChange,
+  onNewMediaIdsChange,
+  onBusyChange,
   disabled = false,
 }: ProductImagesFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
-  const [newIds, setNewIds] = useState<Set<string>>(() => new Set());
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [deletingIds, setDeletingIds] = useState<Set<string>>(() => new Set());
   const deleteMutation = useDeleteMediaMutation();
+  const newIdsRef = useRef<Set<string>>(new Set());
+  const valueRef = useRef(value);
+  const mountedRef = useRef(true);
+  const notificationIdsRef = useRef<Set<string>>(new Set());
+  valueRef.current = value;
 
-  const setUploading = (uploading: boolean) => {
-    setIsUploading(uploading);
-    onUploadingChange?.(uploading);
+  const isBusy = isUploading || deletingIds.size > 0;
+  const actionsDisabled = disabled || isBusy;
+
+  useEffect(() => {
+    onBusyChange?.(isBusy);
+  }, [isBusy, onBusyChange]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const notificationIds = notificationIdsRef.current;
+
+    return () => {
+      mountedRef.current = false;
+      for (const id of notificationIds) {
+        notifications.hide(id);
+      }
+      notificationIds.clear();
+    };
+  }, []);
+
+  const notifyNewIds = () => {
+    onNewMediaIdsChange?.([...newIdsRef.current]);
   };
 
+  const addNewId = (mediaId: string) => {
+    newIdsRef.current.add(mediaId);
+    notifyNewIds();
+  };
+
+  const removeNewId = (mediaId: string) => {
+    if (newIdsRef.current.delete(mediaId)) {
+      notifyNewIds();
+    }
+  };
+
+  const removeFromForm = (mediaId: string) => {
+    removeNewId(mediaId);
+    setUrls((previous) => {
+      const copy = { ...previous };
+      delete copy[mediaId];
+      return copy;
+    });
+    onChange(valueRef.current.filter((id) => id !== mediaId));
+  };
+
+  function showDeleteError(mediaId: string, error: unknown) {
+    const id = `delete-media-${mediaId}`;
+    notificationIdsRef.current.add(id);
+    notifications.show({
+      id,
+      color: 'red',
+      title: 'Не удалось удалить фото',
+      autoClose: false,
+      message: (
+        <Stack gap="xs">
+          <Text fz="sm">{getErrorMessage(error, 'Попробуйте ещё раз')}</Text>
+          <Button
+            size="xs"
+            variant="light"
+            color="red"
+            h={36}
+            onClick={() => {
+              notifications.hide(id);
+              notificationIdsRef.current.delete(id);
+              void removeNewMedia(mediaId);
+            }}
+          >
+            Повторить
+          </Button>
+        </Stack>
+      ),
+    });
+  }
+
+  async function removeNewMedia(mediaId: string) {
+    setDeletingIds((previous) => {
+      const copy = new Set(previous);
+      copy.add(mediaId);
+      return copy;
+    });
+
+    try {
+      await deleteMutation.mutateAsync(mediaId);
+      if (mountedRef.current) {
+        removeFromForm(mediaId);
+      }
+    } catch (error) {
+      if (mountedRef.current) {
+        showDeleteError(mediaId, error);
+      }
+    } finally {
+      if (mountedRef.current) {
+        setDeletingIds((previous) => {
+          const copy = new Set(previous);
+          copy.delete(mediaId);
+          return copy;
+        });
+      }
+    }
+  }
+
   const handleFiles = async (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0 || disabled || isUploading) {
+    if (!fileList || fileList.length === 0 || disabled || isBusy) {
       return;
     }
 
     const files = Array.from(fileList);
-    const free = MAX_PRODUCT_IMAGES - value.length;
+    const free = MAX_PRODUCT_IMAGES - valueRef.current.length;
 
     if (free <= 0) {
       notifications.show({
@@ -157,32 +268,47 @@ export function ProductImagesField({
       });
     }
 
-    setUploading(true);
+    setIsUploading(true);
     setProgress({ done: 0, total: selected.length });
-    let next = [...value];
+    let next = [...valueRef.current];
     try {
       for (const [index, file] of selected.entries()) {
+        if (!mountedRef.current) {
+          break;
+        }
+
         setProgress({ done: index, total: selected.length });
 
         try {
           // Сжимаем и грузим по одному файлу, чтобы не вешать main thread.
           const compressed = await compressImageToWebp(file);
+          if (!mountedRef.current) {
+            break;
+          }
+
           const uploaded = await uploadProductImage(compressed);
+          if (!mountedRef.current) {
+            // Форму уже закрыли во время загрузки: не оставляем файл в Media.
+            void deleteMediaSilently(uploaded.mediaId);
+            break;
+          }
 
           next = [...next, uploaded.mediaId];
+          addNewId(uploaded.mediaId);
           setUrls((previous) => ({ ...previous, [uploaded.mediaId]: uploaded.publicUrl }));
-          setNewIds((previous) => {
-            const copy = new Set(previous);
-            copy.add(uploaded.mediaId);
-            return copy;
-          });
           onChange(next);
         } catch (error) {
-          notifications.show({
-            color: 'red',
-            title: 'Не удалось загрузить фото',
-            message: getErrorMessage(error, 'Попробуйте ещё раз'),
-          });
+          if (mountedRef.current) {
+            notifications.show({
+              color: 'red',
+              title: 'Не удалось загрузить фото',
+              message: getErrorMessage(error, 'Попробуйте ещё раз'),
+            });
+          }
+        }
+
+        if (!mountedRef.current) {
+          break;
         }
 
         setProgress({ done: index + 1, total: selected.length });
@@ -190,42 +316,36 @@ export function ProductImagesField({
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
     } finally {
-      setUploading(false);
-      setProgress(null);
-      if (inputRef.current) {
-        inputRef.current.value = '';
+      if (mountedRef.current) {
+        setIsUploading(false);
+        setProgress(null);
+        if (inputRef.current) {
+          inputRef.current.value = '';
+        }
       }
     }
   };
 
   const handleRemove = (mediaId: string) => {
-    // Только что загруженное и ещё не привязанное фото удаляем из Media.
-    // Уже сохранённое — просто отвязываем от формы.
-    if (newIds.has(mediaId)) {
-      deleteMutation.mutate(mediaId, {
-        onError: (error) =>
-          notifications.show({
-            color: 'red',
-            title: 'Не удалось удалить фото',
-            message: getErrorMessage(error, 'Попробуйте ещё раз'),
-          }),
-      });
-      setNewIds((previous) => {
-        const copy = new Set(previous);
-        copy.delete(mediaId);
-        return copy;
-      });
+    if (disabled || isBusy) {
+      return;
     }
 
-    setUrls((previous) => {
-      const copy = { ...previous };
-      delete copy[mediaId];
-      return copy;
-    });
-    onChange(value.filter((id) => id !== mediaId));
+    // Только что загруженное и ещё не привязанное фото удаляем из Media.
+    // Уже сохранённое — просто отвязываем от формы.
+    if (newIdsRef.current.has(mediaId)) {
+      void removeNewMedia(mediaId);
+      return;
+    }
+
+    removeFromForm(mediaId);
   };
 
   const handleMove = (index: number, direction: -1 | 1) => {
+    if (disabled || isBusy) {
+      return;
+    }
+
     const target = index + direction;
     if (target < 0 || target >= value.length) {
       return;
@@ -238,7 +358,7 @@ export function ProductImagesField({
 
   const handleDrop = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
-    if (!disabled && !isUploading) {
+    if (!disabled && !isBusy) {
       void handleFiles(event.dataTransfer.files);
     }
   };
@@ -267,7 +387,8 @@ export function ProductImagesField({
             publicUrl={urls[mediaId]}
             index={index}
             total={value.length}
-            disabled={disabled || isUploading}
+            disabled={actionsDisabled}
+            deleting={deletingIds.has(mediaId)}
             onRemove={() => handleRemove(mediaId)}
             onMove={(direction) => handleMove(index, direction)}
           />
@@ -280,7 +401,7 @@ export function ProductImagesField({
             onClick={() => inputRef.current?.click()}
             onDragOver={(event) => event.preventDefault()}
             onDrop={handleDrop}
-            disabled={disabled || isUploading}
+            disabled={actionsDisabled}
             aria-label="Добавить фотографии"
           >
             <span className={classes.plus}>+</span>
