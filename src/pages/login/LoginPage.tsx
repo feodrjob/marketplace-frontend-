@@ -4,7 +4,6 @@ import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { type LoginFormValues, loginSchema } from '@/entities/user/model/schemas';
 import { useLoginMutation } from '@/features/auth-by-email';
-import { ENV } from '@/shared/config';
 import { getErrorMessage, getSafeRedirect, getValidationErrors } from '@/shared/lib';
 import { AuthCardLayout } from '@/shared/ui';
 
@@ -108,12 +107,6 @@ export function LoginPage() {
           >
             Войти
           </Button>
-
-          {ENV.USE_MOCKS && (
-            <Text fz={12} c="dimmed" ta="center">
-              Демо-режим: seller@t-market.ru — кабинет продавца, admin@t-market.ru — модерация.
-            </Text>
-          )}
         </Stack>
       </form>
     </AuthCardLayout>

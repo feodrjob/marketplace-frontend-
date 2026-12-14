@@ -12,13 +12,8 @@ RUN npm install -g pnpm@10
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml* ./
 RUN pnpm install --frozen-lockfile
 
-# Compile-time env. Vite вшивает VITE_* в бандл на этапе сборки,
-# поэтому такие значения передаются build-arg'ами.
 # Адрес API здесь не нужен: фронтенд ходит на относительный /api/v1,
 # а на бэкенд его проксирует nginx (см. BACKEND_URL в runner-стадии).
-ARG VITE_USE_MOCKS=false
-ENV VITE_USE_MOCKS=$VITE_USE_MOCKS
-
 # Copy source code and build production assets
 COPY . .
 RUN pnpm run build

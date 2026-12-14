@@ -51,7 +51,6 @@ jobs:
           file: Dockerfile
           platforms: linux/amd64
           push: true
-          build-args: VITE_USE_MOCKS=false
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
