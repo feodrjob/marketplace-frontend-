@@ -13,7 +13,6 @@ import {
   updateSellerProduct,
   updateSellerProductStatus,
 } from '@/shared/api/generated/catalog';
-import { ENV } from '@/shared/config';
 import type {
   ManagedProduct,
   ManagedProductFilters,
@@ -26,10 +25,6 @@ import type {
 
 const PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
-
-async function loadMocks() {
-  return import('./managedProductMocks');
-}
 
 interface ManagedListParams {
   page: number;
@@ -59,25 +54,9 @@ function buildListParams(
   return params;
 }
 
-interface StatusVariables {
-  id: string;
-  status: Extract<ManagedProductStatus, 'ACTIVE' | 'HIDDEN'>;
-}
-
-function updateStatus(
-  scope: ManagedScope,
-  { id, status }: StatusVariables
-): Promise<ManagedProduct> {
-  return scope === 'admin'
-    ? updateAdminProductStatus(id, { status })
-    : updateSellerProductStatus(id, { status });
-}
-
 /**
- * Тонкая обёртка над Orval-клиентом. Нужна, чтобы:
- * - сохранить моки для локальной разработки без бэкенда;
- * - выбрать seller/admin endpoint по scope;
- * - не размазывать эту развилку по хукам и страницам.
+ * Тонкая обёртка над Orval-клиентом: выбирает seller/admin endpoint по scope,
+ * чтобы не размазывать эту развилку по хукам и страницам.
  */
 export const managedProductApi = {
   list: async (
@@ -86,30 +65,15 @@ export const managedProductApi = {
     page = 0,
     size = PAGE_SIZE
   ): Promise<ManagedProductPage> => {
-    if (ENV.USE_MOCKS) {
-      const mocks = await loadMocks();
-      return mocks.listMockManagedProducts(scope, filters, page, size);
-    }
-
     const params = buildListParams(filters, page, size);
     return scope === 'admin' ? listAdminProducts(params) : listSellerProducts(params);
   },
 
   get: async (scope: ManagedScope, id: string): Promise<ManagedProduct> => {
-    if (ENV.USE_MOCKS) {
-      const mocks = await loadMocks();
-      return mocks.getMockManagedProduct(scope, id);
-    }
-
     return scope === 'admin' ? getAdminProduct(id) : getSellerProduct(id);
   },
 
   create: async (scope: ManagedScope, input: SaveManagedProductInput): Promise<ManagedProduct> => {
-    if (ENV.USE_MOCKS) {
-      const mocks = await loadMocks();
-      return mocks.createMockManagedProduct(scope, input);
-    }
-
     return scope === 'admin' ? createAdminProduct(input) : createSellerProduct(input);
   },
 
@@ -118,11 +82,6 @@ export const managedProductApi = {
     id: string,
     input: SaveManagedProductInput
   ): Promise<ManagedProduct> => {
-    if (ENV.USE_MOCKS) {
-      const mocks = await loadMocks();
-      return mocks.updateMockManagedProduct(scope, id, input);
-    }
-
     return scope === 'admin' ? updateAdminProduct(id, input) : updateSellerProduct(id, input);
   },
 
@@ -131,21 +90,12 @@ export const managedProductApi = {
     id: string,
     status: Extract<ManagedProductStatus, 'ACTIVE' | 'HIDDEN'>
   ): Promise<ManagedProduct> => {
-    if (ENV.USE_MOCKS) {
-      const mocks = await loadMocks();
-      return mocks.setMockManagedProductStatus(scope, id, status);
-    }
-
-    return updateStatus(scope, { id, status });
+    return scope === 'admin'
+      ? updateAdminProductStatus(id, { status })
+      : updateSellerProductStatus(id, { status });
   },
 
   remove: async (scope: ManagedScope, id: string): Promise<void> => {
-    if (ENV.USE_MOCKS) {
-      const mocks = await loadMocks();
-      await mocks.deleteMockManagedProduct(scope, id);
-      return;
-    }
-
     await (scope === 'admin' ? deleteAdminProduct(id) : deleteSellerProduct(id));
   },
 
@@ -155,11 +105,6 @@ export const managedProductApi = {
    * выбираем первый максимум. Полноценный поиск появится вместе с async-select.
    */
   listSellerOptions: async (): Promise<SellerOption[]> => {
-    if (ENV.USE_MOCKS) {
-      const mocks = await loadMocks();
-      return mocks.listMockSellerOptions();
-    }
-
     const page = await searchAdminSellers({ q: '', page: 0, size: MAX_PAGE_SIZE });
     return page.items;
   },

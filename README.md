@@ -50,12 +50,24 @@ pnpm install
 
 ### 2. Запуск локального сервера разработки
 
+Для локальной разработки нужен запущенный бэкенд: моков API в проекте нет.
+Vite проксирует `/api/v1` на сервисы из `.env.example` (`auth` 8080, `media` 8082, `catalog` 8083).
+
 ```bash
 pnpm run dev
 # или npm run dev
 ```
 
 Приложение откроется по адресу `http://localhost:3000`.
+
+API-клиенты генерируются Orval из спецификаций в `openapi/`:
+
+```bash
+pnpm run gen:api
+```
+
+Новую функциональность делаем по OpenAPI-контракту бэкенда: обновляем `openapi/*.yaml` из
+бэкенда, генерируем клиент и используем сгенерированные хуки без ручных моков.
 
 ### 3. Сборка для продакшена
 
@@ -93,7 +105,6 @@ docker run -d -p 8082:80 \
 |---|---|---|---|
 | `BACKEND_URL` | runtime | `docker compose` / `docker run -e` | Адрес API Gateway, на который nginx проксирует `/api/*`. Меняется без пересборки образа |
 | `FRONTEND_PORT` | runtime | `.env` для compose | Порт фронтенда на хосте (по умолчанию `8082`) |
-| `VITE_USE_MOCKS` | build-time | `build.args` / `--build-arg` | Включает моки API. В Docker-образе всегда `false` |
 | `VITE_API_URL` | build-time | `--build-arg` (опционально) | Базовый URL API. Обычно не нужен: используется относительный `/api/v1` |
 
 Почему так:

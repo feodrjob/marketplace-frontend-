@@ -11,10 +11,11 @@ export { isProductNew } from './model/product';
 export type {
   Product,
   ProductFilters,
-  ProductImage,
+  ProductImageData,
   ProductListResponse,
 } from './model/types';
 export { useCategoriesQuery } from './model/useCategoriesQuery';
 export { useProductQuery } from './model/useProductQuery';
 export { PRODUCT_QUERY_KEYS, useProductsQuery } from './model/useProductsQuery';
 export { ProductCard } from './ui/ProductCard';
+export { ProductImage } from './ui/ProductImage';

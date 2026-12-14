@@ -28,6 +28,13 @@
   font-size: 12px;
 }
 
+.imageImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .category {
   color: var(--mantine-color-dimmed);
   font-size: 11px;

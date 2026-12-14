@@ -6,7 +6,7 @@ import type {
 
 export type Product = ProductResponse;
 
-export type ProductImage = ProductImageResponse;
+export type ProductImageData = ProductImageResponse;
 
 export type ProductListResponse = ProductPageResponse;
 

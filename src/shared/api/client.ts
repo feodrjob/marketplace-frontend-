@@ -1,6 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { ELocalKey, ENV } from '@/shared/config';
-import { respondWithMock } from './mockTransport';
 
 /**
  * Хранение access-токена в localStorage для мгновенного восстановления сессии при F5.
@@ -55,24 +54,9 @@ let refreshPromise: Promise<string | null> | null = null;
 
 export function refreshAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
-    const request = respondWithMock<{ accessToken?: unknown }>({
-      url: `${ENV.API_URL}/auth/refresh`,
-      method: 'POST',
-    }).then((mock) => {
-      if (mock.handled) {
-        return mock.data;
-      }
-      return axios
-        .post<{ accessToken?: unknown }>(
-          `${ENV.API_URL}/auth/refresh`,
-          {},
-          { withCredentials: true }
-        )
-        .then(({ data }) => data);
-    });
-
-    refreshPromise = request
-      .then((data) => {
+    refreshPromise = axios
+      .post<{ accessToken?: unknown }>(`${ENV.API_URL}/auth/refresh`, {}, { withCredentials: true })
+      .then(({ data }) => {
         if (typeof data?.accessToken !== 'string' || !data.accessToken) {
           return null;
         }
