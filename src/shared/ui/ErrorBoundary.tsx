@@ -5,6 +5,8 @@ import { getErrorMessage } from '@/shared/lib';
 export interface ErrorBoundaryProps {
   children: ReactNode;
   onReset?: () => void;
+  /** Смена ключа (например, маршрута) сбрасывает ошибку. */
+  resetKey?: unknown;
 }
 
 interface ErrorBoundaryState {
@@ -27,6 +29,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error('Unhandled error caught by ErrorBoundary:', error, errorInfo);
+  }
+
+  componentDidUpdate(previousProps: ErrorBoundaryProps): void {
+    if (this.state.hasError && previousProps.resetKey !== this.props.resetKey) {
+      this.handleReset();
+    }
   }
 
   private handleReset = (): void => {
