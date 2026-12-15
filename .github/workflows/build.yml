@@ -3,22 +3,24 @@ name: Build
 on:
   push:
     branches:
-      - develop
+      - main
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: marketplace-frontend-develop
+  group: marketplace-frontend-main
   cancel-in-progress: false
 
 jobs:
   checks:
-    if: ${{ github.ref == 'refs/heads/develop' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     uses: ./.github/workflows/ci.yml
 
   build:
+    env:
+      VITE_API_URL: ${{ vars.VITE_API_URL || '/api/v1' }}
     needs: checks
     runs-on: ubuntu-latest
     permissions:
@@ -51,6 +53,8 @@ jobs:
           file: Dockerfile
           platforms: linux/amd64
           push: true
+          build-args: |
+            VITE_API_URL=${{ env.VITE_API_URL }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}

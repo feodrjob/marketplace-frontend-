@@ -8,9 +8,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
-    if: ${{ github.ref == 'refs/heads/develop' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
 
     steps:
+      - name: Validate deployment settings
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_HOST_FINGERPRINT: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/marketplace' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+        run: |
+          set -euo pipefail
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_HOST_FINGERPRINT DEPLOY_SSH_KEY APP_DOMAIN; do
+            [[ -n "${!name}" ]] || { echo "Missing $name in GitHub production settings" >&2; exit 1; }
+          done
+          [[ "$DEPLOY_PORT" =~ ^[0-9]{1,5}$ ]] && ((10#$DEPLOY_PORT >= 1 && 10#$DEPLOY_PORT <= 65535)) || { echo 'Invalid DEPLOY_PORT' >&2; exit 1; }
+          [[ "$DEPLOY_PATH" =~ ^/[A-Za-z0-9_./-]+$ && "$DEPLOY_PATH" != / ]] || { echo 'Invalid DEPLOY_PATH' >&2; exit 1; }
+          [[ "$APP_DOMAIN" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9]$ ]] || { echo 'Invalid APP_DOMAIN' >&2; exit 1; }
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -25,14 +43,18 @@ jobs:
 
       - name: Deploy tested frontend image
         env:
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/marketplace' }}
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
           DEPLOY_IMAGE: ${{ env.DEPLOY_IMAGE }}
           DEPLOY_SHA: ${{ github.sha }}
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ vars.DEPLOY_HOST }}
           fingerprint: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
-          username: krefature
+          username: ${{ vars.DEPLOY_USER }}
+          port: ${{ vars.DEPLOY_PORT || '22' }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          envs: DEPLOY_IMAGE,DEPLOY_SHA
+          passphrase: ${{ secrets.DEPLOY_SSH_PASSPHRASE }}
+          envs: DEPLOY_PATH,APP_DOMAIN,DEPLOY_IMAGE,DEPLOY_SHA
           command_timeout: 12m
           script_path: deploy/deploy-frontend.sh

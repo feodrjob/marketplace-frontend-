@@ -2,9 +2,9 @@ import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput } from '@m
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { type LoginFormValues, loginSchema } from '@/entities/user';
+import { type LoginFormValues, loginSchema } from '@/entities/user/model/schemas';
 import { useLoginMutation } from '@/features/auth-by-email';
-import { getErrorMessage, getValidationErrors } from '@/shared/lib';
+import { getErrorMessage, getSafeRedirect, getValidationErrors } from '@/shared/lib';
 import { AuthCardLayout } from '@/shared/ui';
 
 interface LocationState {
@@ -18,7 +18,10 @@ export function LoginPage() {
   const location = useLocation();
   const loginMutation = useLoginMutation();
 
-  const from = (location.state as LocationState | null)?.from?.pathname || '/profile';
+  const from = getSafeRedirect(
+    (location.state as LocationState | null)?.from?.pathname,
+    '/profile'
+  );
 
   const form = useForm<LoginFormValues>({
     mode: 'uncontrolled',
@@ -30,17 +33,20 @@ export function LoginPage() {
   });
 
   const handleSubmit = form.onSubmit((values) => {
-    loginMutation.mutate(values, {
-      onSuccess: () => {
-        navigate(from, { replace: true });
-      },
-      onError: (error) => {
-        const details = getValidationErrors(error);
-        if (details) {
-          form.setErrors(details);
-        }
-      },
-    });
+    loginMutation.mutate(
+      { data: values },
+      {
+        onSuccess: () => {
+          navigate(from, { replace: true });
+        },
+        onError: (error) => {
+          const details = getValidationErrors(error);
+          if (details) {
+            form.setErrors(details);
+          }
+        },
+      }
+    );
   });
 
   const nonFieldError =
@@ -72,6 +78,7 @@ export function LoginPage() {
           <TextInput
             label="Email"
             type="email"
+            autoComplete="email"
             required
             placeholder="buyer@t-market.ru"
             radius="sm"
@@ -81,7 +88,9 @@ export function LoginPage() {
 
           <PasswordInput
             label="Пароль"
+            autoComplete="current-password"
             required
+            maxLength={72}
             placeholder="Ваш пароль"
             radius="sm"
             key={form.key('password')}

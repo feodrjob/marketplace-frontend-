@@ -6,12 +6,14 @@ import {
   Group,
   Paper,
   SimpleGrid,
+  Stack,
   Text,
   Title,
 } from '@mantine/core';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/entities/user';
 import { useLogoutMutation } from '@/features/auth-by-email';
+import classes from './ProfilePage.module.css';
 
 export function ProfilePage() {
   const { user } = useAuth();
@@ -41,7 +43,7 @@ export function ProfilePage() {
         Личный кабинет
       </Title>
       <Text fz={13} c="dimmed" ta="center" mt={4}>
-        Авторизованная сессия (JWT + Silent Refresh через HttpOnly Cookie)
+        Данные вашего аккаунта
       </Text>
 
       <Paper p={24} radius="sm" withBorder mt={20} bg="white">
@@ -57,24 +59,32 @@ export function ProfilePage() {
         <Divider mb="md" />
 
         <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs" verticalSpacing="sm" mb="lg">
-          <Text fz={13} fw={500} c="dimmed">
-            Имя
-          </Text>
-          <Text fz={13} fw={600}>
-            {user.fullName ?? '—'}
-          </Text>
+          {user.fullName && (
+            <>
+              <Text fz={13} fw={500} c="dimmed">
+                Имя
+              </Text>
+              <Text fz={13} fw={600} className={classes.value}>
+                {user.fullName}
+              </Text>
+            </>
+          )}
 
           <Text fz={13} fw={500} c="dimmed">
             Email
           </Text>
-          <Text fz={13}>{user.email}</Text>
+          <Text fz={13} className={classes.value}>
+            {user.email}
+          </Text>
 
           {user.phone && (
             <>
               <Text fz={13} fw={500} c="dimmed">
                 Телефон
               </Text>
-              <Text fz={13}>{user.phone}</Text>
+              <Text fz={13} className={classes.value}>
+                {user.phone}
+              </Text>
             </>
           )}
 
@@ -88,7 +98,9 @@ export function ProfilePage() {
               <Text fz={13} fw={500} c="dimmed">
                 Компания
               </Text>
-              <Text fz={13}>{user.companyName}</Text>
+              <Text fz={13} className={classes.value}>
+                {user.companyName}
+              </Text>
             </>
           )}
 
@@ -106,7 +118,9 @@ export function ProfilePage() {
               <Text fz={13} fw={500} c="dimmed">
                 Описание
               </Text>
-              <Text fz={13}>{user.description}</Text>
+              <Text fz={13} className={classes.value}>
+                {user.description}
+              </Text>
             </>
           )}
 
@@ -115,10 +129,51 @@ export function ProfilePage() {
               <Text fz={13} fw={500} c="dimmed">
                 Отдел
               </Text>
-              <Text fz={13}>{user.department}</Text>
+              <Text fz={13} className={classes.value}>
+                {user.department}
+              </Text>
             </>
           )}
         </SimpleGrid>
+
+        {user.role === 'SELLER' && (
+          <Stack gap="sm" mb="sm">
+            <Button
+              component={Link}
+              to="/seller/products"
+              color="brandBlue"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Мои товары
+            </Button>
+            <Button
+              component={Link}
+              to="/seller/products/new"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Добавить товар
+            </Button>
+          </Stack>
+        )}
+
+        {user.role === 'ADMIN' && (
+          <Button
+            component={Link}
+            to="/admin/products"
+            color="brandBlue"
+            fullWidth
+            radius="sm"
+            h={44}
+            mb="sm"
+          >
+            Модерация товаров
+          </Button>
+        )}
 
         <Button
           variant="light"

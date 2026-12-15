@@ -6,22 +6,19 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 # Enable pnpm
-RUN npm install -g pnpm
+RUN npm install -g pnpm@10
 
 # Install dependencies with layer caching
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml* ./
 RUN pnpm install --frozen-lockfile
 
-# Compile-time env. Vite вшивает VITE_* в бандл на этапе сборки,
-# поэтому такие значения передаются build-arg'ами.
 # Адрес API здесь не нужен: фронтенд ходит на относительный /api/v1,
 # а на бэкенд его проксирует nginx (см. BACKEND_URL в runner-стадии).
-ARG VITE_USE_MOCKS=false
-ENV VITE_USE_MOCKS=$VITE_USE_MOCKS
-
 # Copy source code and build production assets
 COPY . .
-RUN pnpm run build
+# Public client configuration only. Never pass passwords or tokens as build args.
+ARG VITE_API_URL=/api/v1
+RUN VITE_API_URL="$VITE_API_URL" pnpm run build
 
 # ==========================================
 # Stage 2: Production runtime stage

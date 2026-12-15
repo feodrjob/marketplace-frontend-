@@ -1,20 +1,9 @@
 const RU_NUMBER_FORMATTER = new Intl.NumberFormat('ru-RU');
-
-function pluralizeRu(count: number, forms: [string, string, string]): string {
-  const abs = Math.abs(Math.trunc(count)) % 100;
-  const lastDigit = abs % 10;
-
-  if (abs > 10 && abs < 20) {
-    return forms[2];
-  }
-  if (lastDigit > 1 && lastDigit < 5) {
-    return forms[1];
-  }
-  if (lastDigit === 1) {
-    return forms[0];
-  }
-  return forms[2];
-}
+const RU_DATE_FORMATTER = new Intl.DateTimeFormat('ru-RU', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
 
 export const Formatter = {
   number(value: number): string {
@@ -23,8 +12,7 @@ export const Formatter = {
   price(value: number, currency = '₽'): string {
     return `${RU_NUMBER_FORMATTER.format(value)} ${currency}`;
   },
-  bonus(value: number): string {
-    const unit = pluralizeRu(value, ['бонус', 'бонуса', 'бонусов']);
-    return `${RU_NUMBER_FORMATTER.format(value)} ${unit}`;
+  date(value: string): string {
+    return RU_DATE_FORMATTER.format(new Date(value));
   },
 } as const;

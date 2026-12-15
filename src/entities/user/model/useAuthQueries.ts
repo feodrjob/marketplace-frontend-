@@ -1,45 +1,50 @@
-import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import { getAccessToken, refreshAccessToken, setAccessToken } from '@/shared/api';
-import { ENV } from '@/shared/config';
-import { authApi } from '../api/authApi';
+import { useEffect, useState } from 'react';
+import { getAccessToken, hasSessionMarker, refreshAccessToken } from '@/shared/api';
+import { useGetCurrentUser } from '@/shared/api/generated/auth';
 import type { User } from './types';
 
-export const AUTH_QUERY_KEYS = {
-  all: ['user'] as const,
-  profile: ['user', 'profile'] as const,
-} as const;
-
 export function useCurrentUserQuery() {
-  return useQuery<User | null>({
-    queryKey: AUTH_QUERY_KEYS.profile,
-    queryFn: async () => {
-      if (ENV.USE_MOCKS) {
-        return getAccessToken() ? authApi.getProfile() : null;
-      }
+  // Если токена и маркера сессии нет — bootstrap не нужен вообще:
+  // анонимный пользователь не должен ходить ни в /users/me, ни в /auth/refresh.
+  const [bootstrapped, setBootstrapped] = useState(
+    () => Boolean(getAccessToken()) || !hasSessionMarker()
+  );
 
-      let token = getAccessToken();
-      if (!token) {
-        token = await refreshAccessToken();
-      }
-      if (!token) {
-        return null;
-      }
+  useEffect(() => {
+    if (bootstrapped) {
+      return;
+    }
 
-      try {
-        return await authApi.getProfile();
-      } catch (error) {
-        if (
-          axios.isAxiosError(error) &&
-          (error.response?.status === 401 || error.response?.status === 403)
-        ) {
-          setAccessToken(null);
-          return null;
-        }
-        throw error;
+    let active = true;
+
+    // Токена нет, но сессия когда-то открывалась: пробуем один refresh.
+    void refreshAccessToken().finally(() => {
+      if (active) {
+        setBootstrapped(true);
       }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [bootstrapped]);
+
+  const query = useGetCurrentUser({
+    query: {
+      staleTime: 1000 * 60 * 5,
+      retry: false,
+      enabled: bootstrapped && Boolean(getAccessToken()),
     },
-    staleTime: 1000 * 60 * 5,
-    retry: false,
   });
+
+  const status = axios.isAxiosError(query.error) ? query.error.response?.status : undefined;
+  const data = status === 401 || status === 403 ? null : ((query.data ?? null) as User | null);
+
+  return {
+    ...query,
+    data,
+    // У disabled-запроса isLoading === false, поэтому bootstrap считаем отдельно.
+    isLoading: !bootstrapped || query.isLoading,
+  };
 }

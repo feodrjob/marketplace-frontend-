@@ -11,9 +11,14 @@ import {
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { Link, useNavigate } from 'react-router-dom';
-import { type RegisterBuyerFormValues, registerBuyerSchema } from '@/entities/user';
+import { type RegisterBuyerFormValues, registerBuyerSchema } from '@/entities/user/model/schemas';
 import { useRegisterBuyerMutation } from '@/features/auth-by-email';
-import { getErrorMessage, getValidationErrors } from '@/shared/lib';
+import {
+  getErrorMessage,
+  getValidationErrors,
+  normalizePhoneNumber,
+  PHONE_MAX_LENGTH,
+} from '@/shared/lib';
 import { AuthCardLayout } from '@/shared/ui';
 
 export function RegisterPage() {
@@ -36,10 +41,12 @@ export function RegisterPage() {
   const handleSubmit = form.onSubmit((values) => {
     registerMutation.mutate(
       {
-        fullName: values.fullName.trim(),
-        email: values.email.trim(),
-        phone: values.phone?.trim() || undefined,
-        password: values.password,
+        data: {
+          fullName: values.fullName.trim(),
+          email: values.email.trim(),
+          phone: values.phone ? normalizePhoneNumber(values.phone) || undefined : undefined,
+          password: values.password,
+        },
       },
       {
         onSuccess: () => {
@@ -73,9 +80,14 @@ export function RegisterPage() {
         </Text>
       }
       belowCard={
-        <Text fz={12} c="dimmed" ta="center" mt="md">
-          Хотите продавать товары? Кабинет продавца настраивается отдельно.
-        </Text>
+        <Stack gap={8} mt="md">
+          <Text fz={12} c="dimmed" ta="center">
+            Хотите продавать товары?
+          </Text>
+          <Button component={Link} to="/register/seller" variant="default" radius="sm" h={44}>
+            Зарегистрироваться как продавец
+          </Button>
+        </Stack>
       }
     >
       {nonFieldError && (
@@ -88,7 +100,9 @@ export function RegisterPage() {
         <Stack gap="sm">
           <TextInput
             label="Имя и Фамилия"
+            autoComplete="name"
             required
+            maxLength={255}
             placeholder="Иван Иванов"
             radius="sm"
             key={form.key('fullName')}
@@ -98,6 +112,7 @@ export function RegisterPage() {
           <TextInput
             label="Email"
             type="email"
+            autoComplete="email"
             required
             placeholder="buyer@t-market.ru"
             radius="sm"
@@ -108,6 +123,8 @@ export function RegisterPage() {
           <TextInput
             label="Телефон"
             type="tel"
+            autoComplete="tel"
+            maxLength={PHONE_MAX_LENGTH}
             placeholder="+7 (999) 000-00-00"
             radius="sm"
             key={form.key('phone')}
@@ -116,8 +133,10 @@ export function RegisterPage() {
 
           <PasswordInput
             label="Пароль"
+            autoComplete="new-password"
             required
-            placeholder="Не менее 8 символов"
+            maxLength={72}
+            placeholder="От 8 до 72 символов"
             radius="sm"
             key={form.key('password')}
             {...form.getInputProps('password')}
@@ -125,7 +144,9 @@ export function RegisterPage() {
 
           <PasswordInput
             label="Повторите пароль"
+            autoComplete="new-password"
             required
+            maxLength={72}
             placeholder="Повтор пароля"
             radius="sm"
             key={form.key('confirmPassword')}

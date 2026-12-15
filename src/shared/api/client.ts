@@ -8,13 +8,23 @@ import { ELocalKey, ENV } from '@/shared/config';
 export const setAccessToken = (token: string | null): void => {
   if (token) {
     localStorage.setItem(ELocalKey.ACCESS_TOKEN, token);
+    localStorage.setItem(ELocalKey.AUTH_SESSION, '1');
   } else {
     localStorage.removeItem(ELocalKey.ACCESS_TOKEN);
+    localStorage.removeItem(ELocalKey.AUTH_SESSION);
   }
 };
 
 export const getAccessToken = (): string | null => {
   return localStorage.getItem(ELocalKey.ACCESS_TOKEN);
+};
+
+/**
+ * Есть ли шанс восстановить сессию из refresh-cookie.
+ * Нужен только до первого запроса /users/me, сам по себе токеном не является.
+ */
+export const hasSessionMarker = (): boolean => {
+  return localStorage.getItem(ELocalKey.AUTH_SESSION) === '1';
 };
 
 // Базовый клиент Axios
@@ -86,10 +96,16 @@ apiClient.interceptors.response.use(
       | (InternalAxiosRequestConfig & { _retry?: boolean })
       | undefined;
 
+    // Без access-токена refresh не поможет: это либо анонимный запрос,
+    // либо 401 на самом /users/me до логина. Такой запрос просто падает.
+    const hadAuthorization = Boolean(originalRequest?.headers?.Authorization);
+
     if (
       error.response?.status !== 401 ||
       !originalRequest ||
       originalRequest._retry ||
+      !hadAuthorization ||
+      getAccessToken() === null ||
       SKIP_REFRESH.test(originalRequest.url ?? '')
     ) {
       return Promise.reject(error);

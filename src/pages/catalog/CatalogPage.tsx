@@ -1,6 +1,8 @@
 import {
+  Anchor,
   Button,
-  Card,
+  CloseButton,
+  Group,
   Paper,
   Select,
   SimpleGrid,
@@ -11,29 +13,212 @@ import {
   Title,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { useDebouncedValue } from '@mantine/hooks';
-import { type ProductFilters, useProductsQuery } from '@/entities/product';
-import { Formatter } from '@/shared/lib';
+import { useDebouncedValue, useIntersection } from '@mantine/hooks';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  type CategoryGroup,
+  getCategorySlugGroups,
+  getCategorySlugOptions,
+  type Product,
+  ProductCard,
+  type ProductFilters,
+  useCategoriesQuery,
+  useProductsQuery,
+} from '@/entities/product';
+import { getErrorMessage } from '@/shared/lib';
 import classes from './CatalogPage.module.css';
 
-const SKELETON_KEYS = ['skeleton-1', 'skeleton-2', 'skeleton-3', 'skeleton-4'] as const;
+const SKELETON_KEYS = [
+  'skeleton-1',
+  'skeleton-2',
+  'skeleton-3',
+  'skeleton-4',
+  'skeleton-5',
+  'skeleton-6',
+  'skeleton-7',
+  'skeleton-8',
+] as const;
+
+const INITIAL_FILTERS: ProductFilters = {
+  q: '',
+  category: 'all',
+  priceMin: '',
+  priceMax: '',
+  sort: '',
+};
+
+const SORT_VALUES = new Set(['', 'createdAt,desc', 'createdAt,asc', 'price,asc', 'price,desc']);
+
+function digits(value: string | null): string {
+  return (value ?? '').replace(/\D/g, '');
+}
+
+function parseFilters(params: URLSearchParams): ProductFilters {
+  const category = params.get('category') ?? 'all';
+  const sort = params.get('sort') ?? '';
+
+  return {
+    q: (params.get('q') ?? '').trim(),
+    category: category.trim() || 'all',
+    priceMin: digits(params.get('priceMin')),
+    priceMax: digits(params.get('priceMax')),
+    sort: SORT_VALUES.has(sort) ? sort : '',
+  };
+}
+
+function buildSearchParams(filters: ProductFilters): URLSearchParams {
+  const next = new URLSearchParams();
+
+  if (filters.q) {
+    next.set('q', filters.q);
+  }
+  if (filters.category !== 'all') {
+    next.set('category', filters.category);
+  }
+  if (filters.priceMin) {
+    next.set('priceMin', filters.priceMin);
+  }
+  if (filters.priceMax) {
+    next.set('priceMax', filters.priceMax);
+  }
+  if (filters.sort) {
+    next.set('sort', filters.sort);
+  }
+
+  return next;
+}
 
 export function CatalogPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [initialFilters] = useState(() => parseFilters(searchParams));
+  const categoriesQuery = useCategoriesQuery(true);
+
   const form = useForm<ProductFilters>({
-    initialValues: {
-      category: 'electronics',
-      priceRange: '1000,25000',
-      sort: 'price,asc',
-    },
+    initialValues: initialFilters,
   });
 
-  const [debouncedPriceRange] = useDebouncedValue(form.values.priceRange, 300);
+  const categoryGroups = useMemo<CategoryGroup[]>(
+    () => (categoriesQuery.data ? getCategorySlugGroups(categoriesQuery.data) : []),
+    [categoriesQuery.data]
+  );
 
-  const { data: products = [], isLoading } = useProductsQuery({
+  // В старых ссылках могли остаться slug'и, которых нет на бэке.
+  useEffect(() => {
+    if (!categoriesQuery.data || form.values.category === 'all') {
+      return;
+    }
+
+    const valid = new Set(
+      getCategorySlugOptions(categoriesQuery.data).map((option) => option.value)
+    );
+    if (!valid.has(form.values.category)) {
+      form.setFieldValue('category', 'all');
+    }
+  }, [categoriesQuery.data, form.values.category, form.setFieldValue]);
+
+  const [debouncedQ] = useDebouncedValue(form.values.q, 300);
+  const [debouncedPriceMin] = useDebouncedValue(form.values.priceMin, 300);
+  const [debouncedPriceMax] = useDebouncedValue(form.values.priceMax, 300);
+
+  const filters: ProductFilters = {
+    q: debouncedQ.trim(),
     category: form.values.category,
-    priceRange: debouncedPriceRange,
+    priceMin: debouncedPriceMin,
+    priceMax: debouncedPriceMax,
     sort: form.values.sort,
-  });
+  };
+
+  const minPrice = filters.priceMin ? Number(filters.priceMin) : null;
+  const maxPrice = filters.priceMax ? Number(filters.priceMax) : null;
+  const priceError =
+    minPrice !== null && maxPrice !== null && minPrice > maxPrice
+      ? 'Минимальная цена больше максимальной'
+      : null;
+
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useProductsQuery(filters, priceError === null);
+
+  const { ref: loadMoreRef, entry } = useIntersection({ rootMargin: '300px' });
+
+  const products = useMemo(() => {
+    const seen = new Set<string>();
+    const result: Product[] = [];
+
+    for (const page of data?.pages ?? []) {
+      for (const item of page.items) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          result.push(item);
+        }
+      }
+    }
+
+    return result;
+  }, [data]);
+
+  const total = data?.pages[0]?.total ?? 0;
+
+  const sortOptions = useMemo(
+    () => [
+      { value: '', label: filters.q ? 'По релевантности' : 'Сначала новые' },
+      ...(filters.q ? [{ value: 'createdAt,desc', label: 'Сначала новые' }] : []),
+      { value: 'createdAt,asc', label: 'Сначала старые' },
+      { value: 'price,asc', label: 'Сначала дешевле' },
+      { value: 'price,desc', label: 'Сначала дороже' },
+    ],
+    [filters.q]
+  );
+
+  useEffect(() => {
+    if (!filters.q && form.values.sort === 'createdAt,desc') {
+      form.setFieldValue('sort', '');
+    }
+  }, [filters.q, form.values.sort, form.setFieldValue]);
+
+  useEffect(() => {
+    const next = buildSearchParams({
+      q: filters.q,
+      category: filters.category,
+      priceMin: filters.priceMin,
+      priceMax: filters.priceMax,
+      sort: filters.sort,
+    });
+    const current = new URLSearchParams(searchParams);
+
+    if (next.toString() === current.toString()) {
+      return;
+    }
+
+    setSearchParams(next, { replace: true });
+  }, [
+    filters.q,
+    filters.category,
+    filters.priceMin,
+    filters.priceMax,
+    filters.sort,
+    searchParams,
+    setSearchParams,
+  ]);
+
+  useEffect(() => {
+    if (!entry?.isIntersecting || !hasNextPage || isFetchingNextPage) {
+      return;
+    }
+    void fetchNextPage();
+  }, [entry?.isIntersecting, hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const resetFilters = () => {
+    form.setValues(INITIAL_FILTERS);
+  };
 
   return (
     <Stack gap={24}>
@@ -41,72 +226,157 @@ export function CatalogPage() {
         <Title order={1} className={classes.title}>
           Каталог товаров
         </Title>
-        <Text className={classes.subtitle}>
-          Интеграция фильтрации и TanStack Query по контракту (GET /api/v1/products)
-        </Text>
+        <Text className={classes.subtitle}>Товары продавцов маркетплейса</Text>
       </div>
 
-      {/* Панель фильтров на базе @mantine/form */}
       <Paper className={classes.filtersCard} radius="sm" withBorder p="md">
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-          <Select
-            label="Категория (f[category])"
+        <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+          <TextInput
+            label="Поиск"
             size="sm"
+            placeholder="Название или описание"
+            rightSection={
+              form.values.q ? (
+                <CloseButton
+                  aria-label="Очистить поиск"
+                  onClick={() => form.setFieldValue('q', '')}
+                />
+              ) : null
+            }
+            {...form.getInputProps('q')}
+          />
+
+          <Select
+            label="Категория"
+            size="sm"
+            searchable
             allowDeselect={false}
-            data={[
-              { value: 'all', label: 'Все категории' },
-              { value: 'electronics', label: 'Электроника (electronics)' },
-              { value: 'clothes', label: 'Одежда (clothes)' },
-            ]}
+            disabled={categoriesQuery.isLoading}
+            placeholder={categoriesQuery.isLoading ? 'Загрузка категорий…' : undefined}
+            nothingFoundMessage="Категории не найдены"
+            data={[{ value: 'all', label: 'Все категории' }, ...categoryGroups]}
             {...form.getInputProps('category')}
           />
 
-          <TextInput
-            label="Диапазон цен (f[price])"
-            size="sm"
-            placeholder="1000,25000"
-            {...form.getInputProps('priceRange')}
-          />
+          <SimpleGrid cols={2} spacing="sm">
+            <TextInput
+              label="Цена от, ₽"
+              size="sm"
+              inputMode="numeric"
+              placeholder="1000"
+              rightSection={
+                form.values.priceMin ? (
+                  <CloseButton
+                    aria-label="Очистить минимальную цену"
+                    onClick={() => form.setFieldValue('priceMin', '')}
+                  />
+                ) : null
+              }
+              {...form.getInputProps('priceMin')}
+              onChange={(event) =>
+                form.setFieldValue('priceMin', event.currentTarget.value.replace(/\D/g, ''))
+              }
+            />
+
+            <TextInput
+              label="Цена до, ₽"
+              size="sm"
+              inputMode="numeric"
+              placeholder="25000"
+              rightSection={
+                form.values.priceMax ? (
+                  <CloseButton
+                    aria-label="Очистить максимальную цену"
+                    onClick={() => form.setFieldValue('priceMax', '')}
+                  />
+                ) : null
+              }
+              {...form.getInputProps('priceMax')}
+              error={priceError}
+              onChange={(event) =>
+                form.setFieldValue('priceMax', event.currentTarget.value.replace(/\D/g, ''))
+              }
+            />
+          </SimpleGrid>
 
           <Select
-            label="Сортировка (sort)"
+            label="Сортировка"
             size="sm"
             allowDeselect={false}
-            data={[
-              { value: 'price,asc', label: 'Сначала дешевле (price,asc)' },
-              { value: 'price,desc', label: 'Сначала дороже (price,desc)' },
-            ]}
+            data={sortOptions}
             {...form.getInputProps('sort')}
           />
         </SimpleGrid>
+
+        <Group justify="flex-end" gap={0}>
+          <Anchor component="button" onClick={resetFilters} className={classes.resetLink}>
+            Сбросить фильтры
+          </Anchor>
+        </Group>
       </Paper>
 
-      {/* Карточки товаров */}
-      {isLoading ? (
-        <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing={16}>
-          {SKELETON_KEYS.map((key) => (
-            <Skeleton key={key} height={156} radius="sm" />
-          ))}
-        </SimpleGrid>
-      ) : products.length === 0 ? (
-        <Paper p="lg" radius="sm" withBorder bg="white" ta="center">
+      {priceError ? (
+        <Paper p="lg" radius="sm" withBorder ta="center">
           <Text fz={14} c="dimmed">
-            Товары по выбранным параметрам не найдены.
+            Проверьте диапазон цены: минимальная цена больше максимальной.
           </Text>
         </Paper>
-      ) : (
-        <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing={16}>
-          {products.map((prod) => (
-            <Card key={prod.id} padding="md" radius="sm" withBorder className={classes.productCard}>
-              <Text className={classes.category}>{prod.category}</Text>
-              <Text className={classes.productTitle}>{prod.title}</Text>
-              <Text className={classes.price}>{Formatter.price(prod.price)}</Text>
-              <Button color="brandBlue" fullWidth radius="sm" size="xs">
-                В корзину
-              </Button>
-            </Card>
+      ) : isLoading ? (
+        <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }} spacing={16}>
+          {SKELETON_KEYS.map((key) => (
+            <Skeleton key={key} height={240} radius="sm" />
           ))}
         </SimpleGrid>
+      ) : isError ? (
+        <Paper p="lg" radius="sm" withBorder ta="center">
+          <Stack gap="sm" align="center">
+            <Text fz={14} c="dimmed">
+              {getErrorMessage(error, 'Не удалось загрузить каталог')}
+            </Text>
+            <Button variant="default" size="sm" h={44} onClick={() => void refetch()}>
+              Повторить
+            </Button>
+          </Stack>
+        </Paper>
+      ) : products.length === 0 ? (
+        <Paper p="lg" radius="sm" withBorder ta="center">
+          <Stack gap="sm" align="center">
+            <Text fz={14} c="dimmed">
+              {filters.q
+                ? `По запросу «${filters.q}» ничего не найдено.`
+                : 'По выбранным фильтрам товаров нет.'}
+            </Text>
+            <Button variant="default" size="sm" h={44} onClick={resetFilters}>
+              Сбросить фильтры
+            </Button>
+          </Stack>
+        </Paper>
+      ) : (
+        <>
+          <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }} spacing={16}>
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </SimpleGrid>
+
+          {hasNextPage ? (
+            <>
+              <div ref={loadMoreRef} style={{ height: 1 }} />
+              <Button
+                variant="default"
+                h={44}
+                onClick={() => void fetchNextPage()}
+                loading={isFetchingNextPage}
+              >
+                Показать ещё
+              </Button>
+            </>
+          ) : (
+            <Text ta="center" c="dimmed" fz="sm">
+              Показано {products.length} из {total}
+            </Text>
+          )}
+        </>
       )}
     </Stack>
   );

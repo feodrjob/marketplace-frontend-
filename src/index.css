@@ -37,6 +37,14 @@ a {
   .main-content {
     padding: 16px 12px 76px 12px;
   }
+
+  /* Уведомления над фиксированной нижней навигацией (56px + 16px отступ). */
+  .app-notifications[data-position="bottom-right"] {
+    bottom: calc(56px + 16px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
 }
 
 code {

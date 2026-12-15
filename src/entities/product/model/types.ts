@@ -1,19 +1,19 @@
-export interface ProductItem {
-  id: number | string;
-  title: string;
-  category: string;
-  price: number;
-}
+import type {
+  ProductImageResponse,
+  ProductPageResponse,
+  ProductResponse,
+} from '@/shared/api/generated/catalog';
+
+export type Product = ProductResponse;
+
+export type ProductImageData = ProductImageResponse;
+
+export type ProductListResponse = ProductPageResponse;
 
 export interface ProductFilters {
+  q: string;
   category: string;
-  priceRange: string;
+  priceMin: string;
+  priceMax: string;
   sort: string;
-}
-
-export interface ProductListResponse {
-  items: ProductItem[];
-  nextCursor: string | null;
-  hasMore: boolean;
-  total: number;
 }

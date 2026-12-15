@@ -1,5 +1,8 @@
 export const ELocalKey = {
   ACCESS_TOKEN: 'access_token',
+  // Маркер «сессия когда-то открывалась»: позволяет на холодном старте
+  // не дёргать /auth/refresh у анонимного пользователя.
+  AUTH_SESSION: 'auth_session',
 } as const;
 
 export type LocalStorageKey = (typeof ELocalKey)[keyof typeof ELocalKey];

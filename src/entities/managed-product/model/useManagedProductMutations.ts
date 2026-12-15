@@ -1,0 +1,68 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { PRODUCT_QUERY_KEYS } from '@/entities/product';
+import { managedProductApi } from '../api/managedProductApi';
+import type {
+  ManagedProduct,
+  ManagedProductStatus,
+  ManagedScope,
+  SaveManagedProductInput,
+} from './types';
+import { MANAGED_PRODUCT_QUERY_KEYS } from './useManagedProductsQuery';
+
+interface UpdateProductVariables {
+  id: string;
+  data: SaveManagedProductInput;
+}
+
+interface UpdateStatusVariables {
+  id: string;
+  status: Extract<ManagedProductStatus, 'ACTIVE' | 'HIDDEN'>;
+}
+
+function useInvalidateManagedProducts() {
+  const queryClient = useQueryClient();
+
+  return () => {
+    queryClient.invalidateQueries({ queryKey: MANAGED_PRODUCT_QUERY_KEYS.all });
+    // Скрытие, публикация и удаление меняют публичную витрину.
+    queryClient.invalidateQueries({ queryKey: PRODUCT_QUERY_KEYS.all });
+  };
+}
+
+export function useCreateManagedProductMutation(scope: ManagedScope) {
+  const invalidate = useInvalidateManagedProducts();
+
+  return useMutation<ManagedProduct, unknown, SaveManagedProductInput>({
+    mutationFn: (data) => managedProductApi.create(scope, data),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateManagedProductMutation(scope: ManagedScope) {
+  const invalidate = useInvalidateManagedProducts();
+
+  return useMutation<ManagedProduct, unknown, UpdateProductVariables>({
+    mutationFn: ({ id, data }) => managedProductApi.update(scope, id, data),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateManagedProductStatusMutation(scope: ManagedScope) {
+  const invalidate = useInvalidateManagedProducts();
+
+  return useMutation<ManagedProduct, unknown, UpdateStatusVariables>({
+    mutationFn: ({ id, status }) => managedProductApi.updateStatus(scope, id, status),
+    // 409 означает, что сервер уже перевёл товар в архив: список тоже надо обновить.
+    onSettled: invalidate,
+  });
+}
+
+export function useDeleteManagedProductMutation(scope: ManagedScope) {
+  const invalidate = useInvalidateManagedProducts();
+
+  return useMutation<void, unknown, string>({
+    mutationFn: (id) => managedProductApi.remove(scope, id),
+    // При 409 товар архивируется на сервере, поэтому обновляем и в ошибке.
+    onSettled: invalidate,
+  });
+}
