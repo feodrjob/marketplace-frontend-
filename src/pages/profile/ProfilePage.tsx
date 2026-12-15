@@ -136,6 +136,17 @@ export function ProfilePage() {
           )}
         </SimpleGrid>
 
+        {user.role === 'BUYER' && (
+          <Stack gap="sm" mb="sm">
+            <Button component={Link} to="/orders" color="brandBlue" fullWidth radius="sm" h={44}>
+              Мои заказы
+            </Button>
+            <Button component={Link} to="/wallet" variant="default" fullWidth radius="sm" h={44}>
+              Кошелёк
+            </Button>
+          </Stack>
+        )}
+
         {user.role === 'SELLER' && (
           <Stack gap="sm" mb="sm">
             <Button
@@ -158,21 +169,42 @@ export function ProfilePage() {
             >
               Добавить товар
             </Button>
+            <Button
+              component={Link}
+              to="/seller/orders"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Заказы покупателей
+            </Button>
           </Stack>
         )}
 
         {user.role === 'ADMIN' && (
-          <Button
-            component={Link}
-            to="/admin/products"
-            color="brandBlue"
-            fullWidth
-            radius="sm"
-            h={44}
-            mb="sm"
-          >
-            Модерация товаров
-          </Button>
+          <Stack gap="sm" mb="sm">
+            <Button
+              component={Link}
+              to="/admin/products"
+              color="brandBlue"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Модерация товаров
+            </Button>
+            <Button
+              component={Link}
+              to="/admin/orders"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Заказы маркетплейса
+            </Button>
+          </Stack>
         )}
 
         <Button

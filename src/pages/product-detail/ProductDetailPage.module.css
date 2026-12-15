@@ -232,6 +232,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+.buyAction {
+  margin-top: 12px;
+  display: flex;
+}
+
+.buyAction button {
+  min-width: 200px;
+}
+
+@media (max-width: 767px) {
+  .buyAction button {
+    width: 100%;
+  }
+}
+
 .metaLabel {
   color: var(--mantine-color-dimmed);
   font-size: 12px;

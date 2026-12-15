@@ -6,7 +6,7 @@ export function BottomNav() {
   const { isAuthenticated } = useAuth();
 
   return (
-    <nav className={classes.nav}>
+    <nav className={classes.nav} aria-label="Основная навигация">
       <NavLink
         to="/"
         end
@@ -20,6 +20,13 @@ export function BottomNav() {
         className={({ isActive }) => `${classes.item} ${isActive ? classes.itemActive : ''}`}
       >
         <span>Каталог</span>
+      </NavLink>
+
+      <NavLink
+        to="/cart"
+        className={({ isActive }) => `${classes.item} ${isActive ? classes.itemActive : ''}`}
+      >
+        <span>Корзина</span>
       </NavLink>
 
       <NavLink

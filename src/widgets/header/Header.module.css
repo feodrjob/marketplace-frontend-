@@ -47,6 +47,12 @@
   color: #111827;
 }
 
+.cartLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .linkActive {
   background-color: #e0edfe;
   color: #085fc6;

@@ -1,5 +1,6 @@
-import { Box, Button, Container, Group, Skeleton, Text } from '@mantine/core';
+import { Badge, Box, Button, Container, Group, Skeleton, Text } from '@mantine/core';
 import { Link, useLocation } from 'react-router-dom';
+import { useCartCount } from '@/entities/cart';
 import { useAuth } from '@/entities/user';
 import classes from './Header.module.css';
 
@@ -11,6 +12,7 @@ const navLinks = [
 export function Header() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
+  const cartCount = useCartCount();
 
   return (
     <header className={classes.header}>
@@ -33,6 +35,18 @@ export function Header() {
               {item.label}
             </Link>
           ))}
+          <Link
+            to="/cart"
+            className={`${classes.link} ${classes.cartLink} ${location.pathname === '/cart' ? classes.linkActive : ''}`}
+            aria-label={cartCount > 0 ? `Корзина, товаров: ${cartCount}` : 'Корзина'}
+          >
+            <span>Корзина</span>
+            {cartCount > 0 ? (
+              <Badge size="xs" variant="filled" color="brandBlue" px={5}>
+                {cartCount}
+              </Badge>
+            ) : null}
+          </Link>
         </Group>
 
         {/* Блок пользователя (СТРОГО СКРЫТ НА МОБИЛКЕ через visibleFrom="sm") */}
