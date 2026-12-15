@@ -2,11 +2,13 @@ export {
   type CategoryGroup,
   type CategoryOption,
   getCategoryFilterSlugs,
+  getCategoryIdFilterGroups,
   getCategoryIdGroups,
   getCategoryLeafSlugs,
   getCategorySlugGroups,
   getProductCategoryLabel,
   PRODUCT_CATEGORY_LABELS,
+  resolveCategoryIdToLeafIds,
   resolveCategorySlugToLeafSlugs,
 } from './model/categories';
 export { isProductNew } from './model/product';

@@ -27,6 +27,7 @@ import {
   useCategoriesQuery,
   useProductsQuery,
 } from '@/entities/product';
+import { AddToCartButton } from '@/features/add-to-cart';
 import { getErrorMessage } from '@/shared/lib';
 import classes from './CatalogPage.module.css';
 
@@ -366,7 +367,11 @@ export function CatalogPage() {
         <>
           <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }} spacing={16}>
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                action={<AddToCartButton product={product} fullWidth />}
+              />
             ))}
           </SimpleGrid>
 

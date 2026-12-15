@@ -7,6 +7,7 @@ import {
   ProductCard,
   useCategoryProductsQuery,
 } from '@/entities/product';
+import { AddToCartButton } from '@/features/add-to-cart';
 import classes from './CategoryShelf.module.css';
 
 const SHELF_SIZE = 4;
@@ -43,7 +44,13 @@ export function CategoryShelf({ category }: CategoryShelfProps) {
       <div className={classes.row}>
         {productsQuery.isLoading
           ? SKELETON_KEYS.map((key) => <Skeleton key={key} height={300} radius="sm" />)
-          : products.map((product) => <ProductCard key={product.id} product={product} />)}
+          : products.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                action={<AddToCartButton product={product} fullWidth />}
+              />
+            ))}
       </div>
     </section>
   );

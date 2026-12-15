@@ -104,4 +104,21 @@ export default defineConfig({
       },
     },
   },
+  commerce: {
+    input: {
+      target: './openapi/commerce.yaml',
+    },
+    output: {
+      target: './src/shared/api/generated/commerce.ts',
+      client: 'react-query',
+      httpClient: 'axios',
+      mode: 'single',
+      override: {
+        mutator: {
+          path: './src/shared/api/orvalClient.ts',
+          name: 'orvalClient',
+        },
+      },
+    },
+  },
 });

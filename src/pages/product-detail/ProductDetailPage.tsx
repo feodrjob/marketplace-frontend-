@@ -14,6 +14,7 @@ import {
 import { type TouchEvent, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ProductImage, useProductQuery } from '@/entities/product';
+import { AddToCartButton } from '@/features/add-to-cart';
 import { Formatter, getErrorMessage } from '@/shared/lib';
 import classes from './ProductDetailPage.module.css';
 
@@ -184,6 +185,10 @@ export function ProductDetailPage() {
             {product.title}
           </Title>
           <Text className={classes.price}>{Formatter.price(product.price)}</Text>
+
+          <div className={classes.buyAction}>
+            <AddToCartButton product={product} fullWidth />
+          </div>
 
           <Divider my="md" />
 

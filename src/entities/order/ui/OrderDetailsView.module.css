@@ -1,0 +1,66 @@
+.backLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #085fc6;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.backLink:focus-visible {
+  outline: 2px solid var(--mantine-color-brandBlue-6);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 16px;
+}
+
+.metaRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.metaLabel {
+  font-size: 13px;
+  color: var(--mantine-color-dimmed);
+}
+
+.metaValue {
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.total {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 640px) {
+  .metaRow {
+    justify-content: flex-start;
+  }
+
+  .metaValue {
+    text-align: left;
+  }
+}

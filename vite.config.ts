@@ -19,16 +19,44 @@ export default defineConfig({
         target: process.env.VITE_CATALOG_URL || 'http://localhost:8083',
         changeOrigin: true
       },
-      '/api/v1/seller': {
+      '/api/v1/seller/products': {
         target: process.env.VITE_CATALOG_URL || 'http://localhost:8083',
         changeOrigin: true
       },
-      '/api/v1/admin': {
+      '/api/v1/admin/products': {
+        target: process.env.VITE_CATALOG_URL || 'http://localhost:8083',
+        changeOrigin: true
+      },
+      '/api/v1/admin/sellers': {
         target: process.env.VITE_CATALOG_URL || 'http://localhost:8083',
         changeOrigin: true
       },
       '/api/v1/media': {
         target: process.env.VITE_MEDIA_URL || 'http://localhost:8082',
+        changeOrigin: true
+      },
+      '/api/v1/cart': {
+        target: process.env.VITE_COMMERCE_URL || 'http://localhost:8084',
+        changeOrigin: true
+      },
+      '/api/v1/wallet': {
+        target: process.env.VITE_COMMERCE_URL || 'http://localhost:8084',
+        changeOrigin: true
+      },
+      '/api/v1/orders': {
+        target: process.env.VITE_COMMERCE_URL || 'http://localhost:8084',
+        changeOrigin: true
+      },
+      '/api/v1/seller/orders': {
+        target: process.env.VITE_COMMERCE_URL || 'http://localhost:8084',
+        changeOrigin: true
+      },
+      '/api/v1/admin/orders': {
+        target: process.env.VITE_COMMERCE_URL || 'http://localhost:8084',
+        changeOrigin: true
+      },
+      '/api/v1/admin/wallets': {
+        target: process.env.VITE_COMMERCE_URL || 'http://localhost:8084',
         changeOrigin: true
       },
       '/api/v1': {

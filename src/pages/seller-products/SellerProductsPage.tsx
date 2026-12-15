@@ -1,7 +1,11 @@
 import { Button, Stack } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { useManagedProductsQuery } from '@/entities/managed-product';
-import { getCategoryIdGroups, useCategoriesQuery } from '@/entities/product';
+import {
+  getCategoryIdFilterGroups,
+  resolveCategoryIdToLeafIds,
+  useCategoriesQuery,
+} from '@/entities/product';
 import {
   ManagedPageHeader,
   ManagedProductsList,
@@ -14,13 +18,19 @@ export function SellerProductsPage() {
   const { state, applyFilters, reset: resetFilters, setPage } = useManagedListQuery(false);
 
   const categoriesQuery = useCategoriesQuery(true);
+  const categoryIdFilter =
+    state.categoryId && categoriesQuery.data
+      ? resolveCategoryIdToLeafIds(categoriesQuery.data, state.categoryId).join(',')
+      : state.categoryId;
   const productsQuery = useManagedProductsQuery(
     'seller',
-    { status: state.status, categoryId: state.categoryId, sellerId: '' },
+    { status: state.status, categoryId: categoryIdFilter, sellerId: '' },
     state.page
   );
 
-  const categoryOptions = categoriesQuery.data ? getCategoryIdGroups(categoriesQuery.data) : [];
+  const categoryOptions = categoriesQuery.data
+    ? getCategoryIdFilterGroups(categoriesQuery.data)
+    : [];
   const isFiltered = state.status !== 'ALL' || Boolean(state.categoryId);
 
   return (

@@ -61,6 +61,35 @@ function findCategoryBySlug(categories: CategoryResponse[], slug: string): Categ
   return null;
 }
 
+function findCategoryById(categories: CategoryResponse[], id: string): CategoryResponse | null {
+  for (const category of categories) {
+    if (category.id === id) {
+      return category;
+    }
+
+    const nested = findCategoryById(category.children, id);
+    if (nested) {
+      return nested;
+    }
+  }
+
+  return null;
+}
+
+function getCategoryLeafIds(category: CategoryResponse): string[] {
+  if (category.children.length === 0) {
+    return [category.id];
+  }
+
+  return category.children.flatMap((child) => getCategoryLeafIds(child));
+}
+
+/** Раскрывает выбранную категорию (корень или лист) в id листьев для фильтра. */
+export function resolveCategoryIdToLeafIds(categories: CategoryResponse[], id: string): string[] {
+  const category = findCategoryById(categories, id);
+  return category ? getCategoryLeafIds(category) : [];
+}
+
 /**
  * Раскрывает выбранную категорию (корень или лист) в список slug'ов листьев
  * для API: бэкенд фильтрует товары только по листьям, а корень — это все его листья.
@@ -127,7 +156,12 @@ export function getCategorySlugGroups(categories: CategoryResponse[]): CategoryG
   return getCategoryGroups(categories, (category) => category.slug, true);
 }
 
-/** Группы листьев для формы/фильтров товаров: значение — id категории. */
+/** Группы для формы: значение — id категории, только листья. */
 export function getCategoryIdGroups(categories: CategoryResponse[]): CategoryGroup[] {
   return getCategoryGroups(categories, (category) => category.id, false);
+}
+
+/** Группы для фильтров товаров: корень тоже выбирается и означает все подкатегории. */
+export function getCategoryIdFilterGroups(categories: CategoryResponse[]): CategoryGroup[] {
+  return getCategoryGroups(categories, (category) => category.id, true);
 }
