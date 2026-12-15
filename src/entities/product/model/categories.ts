@@ -15,32 +15,62 @@ export interface CategoryOption {
   label: string;
 }
 
-/**
- * Листья дерева категорий. Товары лежат именно в листьях, поэтому фильтр
- * получает существующий slug, а не slug корневой категории.
- */
-export function getCategorySlugOptions(categories: CategoryResponse[]): CategoryOption[] {
-  const options: CategoryOption[] = [];
+export interface CategoryGroup {
+  group: string;
+  items: CategoryOption[];
+}
 
-  const walk = (items: CategoryResponse[], parentLabel: string) => {
-    for (const item of items) {
-      const label = parentLabel ? `${parentLabel} / ${item.name}` : item.name;
+/** Все slug'и категорий, которые можно передать в фильтр каталога. */
+export function getCategoryFilterSlugs(categories: CategoryResponse[]): string[] {
+  const slugs: string[] = [];
 
-      if (item.children.length === 0) {
-        options.push({ value: item.slug, label });
-      } else {
-        walk(item.children, label);
+  const walk = (nodes: CategoryResponse[]) => {
+    for (const node of nodes) {
+      slugs.push(node.slug);
+      if (node.children.length > 0) {
+        walk(node.children);
       }
     }
   };
 
-  walk(categories, '');
-  return options;
+  walk(categories);
+  return slugs;
 }
 
-export interface CategoryGroup {
-  group: string;
-  items: CategoryOption[];
+/** Slug'и листьев категории: товары привязаны только к листьям. */
+export function getCategoryLeafSlugs(category: CategoryResponse): string[] {
+  if (category.children.length === 0) {
+    return [category.slug];
+  }
+
+  return category.children.flatMap((child) => getCategoryLeafSlugs(child));
+}
+
+function findCategoryBySlug(categories: CategoryResponse[], slug: string): CategoryResponse | null {
+  for (const category of categories) {
+    if (category.slug === slug) {
+      return category;
+    }
+
+    const nested = findCategoryBySlug(category.children, slug);
+    if (nested) {
+      return nested;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Раскрывает выбранную категорию (корень или лист) в список slug'ов листьев
+ * для API: бэкенд фильтрует товары только по листьям, а корень — это все его листья.
+ */
+export function resolveCategorySlugToLeafSlugs(
+  categories: CategoryResponse[],
+  slug: string
+): string[] {
+  const category = findCategoryBySlug(categories, slug);
+  return category ? getCategoryLeafSlugs(category) : [];
 }
 
 /**
@@ -50,7 +80,8 @@ export interface CategoryGroup {
  */
 function getCategoryGroups(
   categories: CategoryResponse[],
-  categoryValue: (category: CategoryResponse) => string
+  categoryValue: (category: CategoryResponse) => string,
+  includeRootOption: boolean
 ): CategoryGroup[] {
   const groups: CategoryGroup[] = [];
 
@@ -63,7 +94,9 @@ function getCategoryGroups(
       continue;
     }
 
-    const items: CategoryOption[] = [];
+    const items: CategoryOption[] = includeRootOption
+      ? [{ value: categoryValue(root), label: `${root.name} (все)` }]
+      : [];
 
     const walk = (nodes: CategoryResponse[], parentLabel: string) => {
       for (const node of nodes) {
@@ -86,12 +119,15 @@ function getCategoryGroups(
   return groups;
 }
 
-/** Группы листьев для фильтра каталога: значение — slug категории. */
+/**
+ * Группы для фильтра каталога: значение — slug категории.
+ * Корень тоже выбирается и означает «все товары раздела».
+ */
 export function getCategorySlugGroups(categories: CategoryResponse[]): CategoryGroup[] {
-  return getCategoryGroups(categories, (category) => category.slug);
+  return getCategoryGroups(categories, (category) => category.slug, true);
 }
 
 /** Группы листьев для формы/фильтров товаров: значение — id категории. */
 export function getCategoryIdGroups(categories: CategoryResponse[]): CategoryGroup[] {
-  return getCategoryGroups(categories, (category) => category.id);
+  return getCategoryGroups(categories, (category) => category.id, false);
 }

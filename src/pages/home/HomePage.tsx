@@ -1,25 +1,14 @@
-import { Button, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { Link } from 'react-router-dom';
+import { useCategoriesQuery } from '@/entities/product';
 import { useAuth } from '@/entities/user';
+import { CategoryShelf } from '@/widgets/category-shelf';
 import classes from './HomePage.module.css';
-
-const FEATURES = [
-  {
-    title: 'Каталог без регистрации',
-    text: 'Смотрите товары и цены без регистрации.',
-  },
-  {
-    title: 'Цены в рублях',
-    text: 'Цена указана в карточке товара.',
-  },
-  {
-    title: 'Продавцам',
-    text: 'Откройте магазин и добавляйте товары.',
-  },
-] as const;
 
 export function HomePage() {
   const { isAuthenticated, isSeller, isAdmin } = useAuth();
+  const categoriesQuery = useCategoriesQuery(true);
+  const categories = categoriesQuery.data ?? [];
 
   return (
     <Stack gap={28}>
@@ -63,18 +52,13 @@ export function HomePage() {
         </Group>
       </Paper>
 
-      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-        {FEATURES.map((feature) => (
-          <Paper key={feature.title} withBorder radius="sm" p="md" bg="white">
-            <Text fw={600} fz={14}>
-              {feature.title}
-            </Text>
-            <Text fz={13} c="dimmed" mt={4}>
-              {feature.text}
-            </Text>
-          </Paper>
-        ))}
-      </SimpleGrid>
+      {categories.length > 0 ? (
+        <Stack gap={28}>
+          {categories.map((category) => (
+            <CategoryShelf key={category.id} category={category} />
+          ))}
+        </Stack>
+      ) : null}
     </Stack>
   );
 }

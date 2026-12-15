@@ -18,11 +18,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   type CategoryGroup,
+  getCategoryFilterSlugs,
   getCategorySlugGroups,
-  getCategorySlugOptions,
   type Product,
   ProductCard,
   type ProductFilters,
+  resolveCategorySlugToLeafSlugs,
   useCategoriesQuery,
   useProductsQuery,
 } from '@/entities/product';
@@ -109,9 +110,7 @@ export function CatalogPage() {
       return;
     }
 
-    const valid = new Set(
-      getCategorySlugOptions(categoriesQuery.data).map((option) => option.value)
-    );
+    const valid = new Set(getCategoryFilterSlugs(categoriesQuery.data));
     if (!valid.has(form.values.category)) {
       form.setFieldValue('category', 'all');
     }
@@ -136,6 +135,18 @@ export function CatalogPage() {
       ? 'Минимальная цена больше максимальной'
       : null;
 
+  // Корневую категорию бэкенд не фильтрует напрямую: разворачиваем её в листья.
+  const resolvedCategoryLeafSlugs =
+    filters.category !== 'all' && categoriesQuery.data
+      ? resolveCategorySlugToLeafSlugs(categoriesQuery.data, filters.category)
+      : [];
+  const queryFilters: ProductFilters =
+    filters.category !== 'all' && resolvedCategoryLeafSlugs.length > 0
+      ? { ...filters, category: resolvedCategoryLeafSlugs.join(',') }
+      : filters;
+  const productsEnabled =
+    priceError === null && (filters.category === 'all' || Boolean(categoriesQuery.data));
+
   const {
     data,
     isLoading,
@@ -145,7 +156,7 @@ export function CatalogPage() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useProductsQuery(filters, priceError === null);
+  } = useProductsQuery(queryFilters, productsEnabled);
 
   const { ref: loadMoreRef, entry } = useIntersection({ rootMargin: '300px' });
 
