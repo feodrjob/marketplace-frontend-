@@ -1,5 +1,11 @@
 import { notifications } from '@mantine/notifications';
-import { guestCartStore, useAddCartItemMutation } from '@/entities/cart';
+import {
+  guestCartStore,
+  useAddCartItemMutation,
+  useCartQuery,
+  useGuestCart,
+  useUpdateCartItemQuantityMutation,
+} from '@/entities/cart';
 import { useAuth } from '@/entities/user';
 import { getErrorMessage } from '@/shared/lib';
 
@@ -8,46 +14,88 @@ export interface AddToCartProduct {
   title: string;
 }
 
-export function useAddToCart() {
+export function useAddToCart(product: AddToCartProduct) {
   const { isAuthenticated, isBuyer, isLoading } = useAuth();
+  const cartQuery = useCartQuery();
+  const guestItems = useGuestCart();
   const addMutation = useAddCartItemMutation();
+  const updateMutation = useUpdateCartItemQuantityMutation();
   const canBuy = !isLoading && (!isAuthenticated || isBuyer);
 
-  const addToCart = (product: AddToCartProduct) => {
+  const quantity = isBuyer
+    ? (cartQuery.data?.items.find((item) => item.productId === product.id)?.quantity ?? 0)
+    : (guestItems.find((item) => item.productId === product.id)?.quantity ?? 0);
+
+  const showError = (title: string, error: unknown) => {
+    notifications.show({
+      color: 'red',
+      title,
+      message: getErrorMessage(error, 'Попробуйте повторить позже.'),
+    });
+  };
+
+  const increment = () => {
+    if (!canBuy) {
+      return;
+    }
+
     if (isBuyer) {
-      addMutation.mutate(
-        { data: { productId: product.id, quantity: 1 } },
-        {
-          onSuccess: () => {
-            notifications.show({
-              color: 'brandBlue',
-              title: 'Товар в корзине',
-              message: product.title,
-            });
-          },
-          onError: (error) => {
-            notifications.show({
-              color: 'red',
-              title: 'Не удалось добавить товар',
-              message: getErrorMessage(error, 'Попробуйте повторить позже.'),
-            });
-          },
-        }
+      if (quantity === 0) {
+        addMutation.mutate(
+          { data: { productId: product.id, quantity: 1 } },
+          {
+            onSuccess: () => {
+              notifications.show({
+                color: 'brandBlue',
+                title: 'Товар в корзине',
+                message: product.title,
+              });
+            },
+            onError: (error) => showError('Не удалось добавить товар', error),
+          }
+        );
+        return;
+      }
+      updateMutation.mutate(
+        { productId: product.id, data: { quantity: quantity + 1 } },
+        { onError: (error) => showError('Не удалось изменить количество', error) }
       );
       return;
     }
 
     guestCartStore.add(product.id, 1);
-    notifications.show({
-      color: 'brandBlue',
-      title: 'Товар в корзине',
-      message: product.title,
-    });
+    if (quantity === 0) {
+      notifications.show({
+        color: 'brandBlue',
+        title: 'Товар в корзине',
+        message: product.title,
+      });
+    }
+  };
+
+  const decrement = () => {
+    if (!canBuy || quantity <= 0) {
+      return;
+    }
+
+    const nextQuantity = quantity - 1;
+
+    if (isBuyer) {
+      updateMutation.mutate(
+        { productId: product.id, data: { quantity: nextQuantity } },
+        { onError: (error) => showError('Не удалось изменить количество', error) }
+      );
+      return;
+    }
+
+    guestCartStore.setQuantity(product.id, nextQuantity);
   };
 
   return {
     canBuy,
-    addToCart,
-    isPending: addMutation.isPending,
+    quantity,
+    increment,
+    decrement,
+    isPending: addMutation.isPending || updateMutation.isPending,
   };
 }

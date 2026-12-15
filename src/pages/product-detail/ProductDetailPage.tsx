@@ -187,7 +187,7 @@ export function ProductDetailPage() {
           <Text className={classes.price}>{Formatter.price(product.price)}</Text>
 
           <div className={classes.buyAction}>
-            <AddToCartButton product={product} fullWidth={false} />
+            <AddToCartButton product={product} fullWidth />
           </div>
 
           <Divider my="md" />

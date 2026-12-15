@@ -1,6 +1,6 @@
-import { Button } from '@mantine/core';
-import type { MouseEvent } from 'react';
+import { ActionIcon, Button } from '@mantine/core';
 import { type AddToCartProduct, useAddToCart } from '../model/useAddToCart';
+import classes from './AddToCartButton.module.css';
 
 interface AddToCartButtonProps {
   product: AddToCartProduct;
@@ -9,17 +9,49 @@ interface AddToCartButtonProps {
 }
 
 export function AddToCartButton({ product, fullWidth, className }: AddToCartButtonProps) {
-  const { canBuy, addToCart, isPending } = useAddToCart();
+  const { canBuy, quantity, increment, decrement, isPending } = useAddToCart(product);
 
   if (!canBuy) {
     return null;
   }
 
-  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    addToCart(product);
-  };
+  if (quantity > 0) {
+    return (
+      <div
+        className={`${classes.stepper} ${fullWidth ? classes.fullWidth : ''} ${className ?? ''}`}
+      >
+        <ActionIcon
+          variant="light"
+          color="brandBlue"
+          size={44}
+          radius="sm"
+          aria-label={
+            quantity === 1
+              ? `Убрать товар из корзины: ${product.title}`
+              : `Уменьшить количество: ${product.title}`
+          }
+          disabled={isPending}
+          onClick={decrement}
+        >
+          -
+        </ActionIcon>
+        <span className={classes.quantity} aria-live="polite">
+          {quantity}
+        </span>
+        <ActionIcon
+          variant="light"
+          color="brandBlue"
+          size={44}
+          radius="sm"
+          aria-label={`Увеличить количество: ${product.title}`}
+          disabled={isPending}
+          onClick={increment}
+        >
+          +
+        </ActionIcon>
+      </div>
+    );
+  }
 
   return (
     <Button
@@ -32,7 +64,7 @@ export function AddToCartButton({ product, fullWidth, className }: AddToCartButt
       fullWidth={fullWidth}
       loading={isPending}
       className={className}
-      onClick={handleClick}
+      onClick={increment}
     >
       В корзину
     </Button>
