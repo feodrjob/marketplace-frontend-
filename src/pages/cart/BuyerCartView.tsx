@@ -149,7 +149,7 @@ export function BuyerCartView() {
     : undefined;
   const wallet = walletQuery.data;
   const lacksBonuses = wallet !== undefined && wallet.balance < cart.totalAmount;
-  const checkoutDisabled = cart.hasUnavailableItems || cart.totalAmount <= 0;
+  const checkoutDisabled = cart.hasUnavailableItems || cart.totalAmount <= 0 || lacksBonuses;
 
   return (
     <Stack gap={20}>

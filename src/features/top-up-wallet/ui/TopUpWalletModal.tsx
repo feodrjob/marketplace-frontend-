@@ -111,6 +111,7 @@ export function TopUpWalletModal({ opened, onClose }: TopUpWalletModalProps) {
           }}
           min={1}
           max={MAX_TOP_UP}
+          clampBehavior="none"
           step={1}
           decimalScale={0}
           allowDecimal={false}

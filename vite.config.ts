@@ -55,6 +55,10 @@ export default defineConfig({
         target: process.env.VITE_COMMERCE_URL || 'http://localhost:8084',
         changeOrigin: true
       },
+      '/api/v1/admin/wallets': {
+        target: process.env.VITE_COMMERCE_URL || 'http://localhost:8084',
+        changeOrigin: true
+      },
       '/api/v1': {
         target: process.env.VITE_BACKEND_URL || 'http://localhost:8080',
         changeOrigin: true

@@ -1,4 +1,5 @@
 import { Divider, Stack } from '@mantine/core';
+import { Link } from 'react-router-dom';
 import { ProductImage } from '@/entities/product';
 import type { OrderItemResponse } from '@/shared/api/generated/commerce';
 import { Formatter } from '@/shared/lib';
@@ -15,16 +16,22 @@ export function OrderItems({ items }: OrderItemsProps) {
         <div key={item.id}>
           {index > 0 ? <Divider mb="sm" /> : null}
           <div className={classes.item}>
-            <div className={classes.image}>
+            <Link
+              to={`/product/${item.productId}`}
+              className={classes.image}
+              aria-label={`Открыть товар: ${item.titleSnapshot}`}
+            >
               <ProductImage
                 mediaId={item.imageMediaIdSnapshot ?? undefined}
                 alt={item.titleSnapshot}
                 className={classes.imageImg}
                 fallbackClassName={classes.imageFallback}
               />
-            </div>
+            </Link>
             <div>
-              <div className={classes.title}>{item.titleSnapshot}</div>
+              <Link to={`/product/${item.productId}`} className={classes.title}>
+                {item.titleSnapshot}
+              </Link>
               <div className={classes.meta}>
                 {Formatter.bonuses(item.priceSnapshot)} × {item.quantity}
               </div>
