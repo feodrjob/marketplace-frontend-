@@ -6,14 +6,11 @@ set -euo pipefail
 [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]
 [[ "$DEPLOY_IMAGE" == ghcr.io/*/marketplace-frontend:"$DEPLOY_SHA" ]]
 
-cd /opt/marketplace
+cd -- "${DEPLOY_PATH:-/opt/marketplace}"
 exec 9>.frontend-deploy.lock
 flock -w 300 9
 
-set -a
-source /opt/marketplace/.env
-set +a
-: "${APP_DOMAIN:?Missing APP_DOMAIN in server .env}"
+: "${APP_DOMAIN:?Missing APP_DOMAIN from GitHub Variables}"
 
 service=marketplace_frontend
 previous_image=$(docker service inspect "$service" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}')
@@ -49,7 +46,7 @@ docker service update --with-registry-auth --no-resolve-image \
 actual_image=$(docker service inspect "$service" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}')
 [[ "$actual_image" == "$deploy_ref" ]]
 
-curl --fail --silent --show-error --retry 5 --retry-delay 3 --max-time 10 \
+curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors --max-time 10 \
   --resolve "$APP_DOMAIN:443:127.0.0.1" "https://$APP_DOMAIN/" >/dev/null
 
 # Pin the successful release for future backend stack deployments as well.
@@ -60,7 +57,7 @@ import stat
 import tempfile
 from pathlib import Path
 
-path = Path('/opt/marketplace/.env')
+path = Path('.env')
 content = path.read_text()
 line = 'FRONTEND_IMAGE=' + os.environ['FRONTEND_RELEASE']
 if re.search(r'^FRONTEND_IMAGE=', content, re.M):

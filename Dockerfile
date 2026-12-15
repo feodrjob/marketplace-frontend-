@@ -16,7 +16,9 @@ RUN pnpm install --frozen-lockfile
 # а на бэкенд его проксирует nginx (см. BACKEND_URL в runner-стадии).
 # Copy source code and build production assets
 COPY . .
-RUN pnpm run build
+# Public client configuration only. Never pass passwords or tokens as build args.
+ARG VITE_API_URL=/api/v1
+RUN VITE_API_URL="$VITE_API_URL" pnpm run build
 
 # ==========================================
 # Stage 2: Production runtime stage
