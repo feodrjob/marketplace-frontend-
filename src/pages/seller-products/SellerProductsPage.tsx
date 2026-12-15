@@ -1,7 +1,7 @@
 import { Button, Stack } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { useManagedProductsQuery } from '@/entities/managed-product';
-import { getCategoryOptions, useCategoriesQuery } from '@/entities/product';
+import { getCategoryIdGroups, useCategoriesQuery } from '@/entities/product';
 import {
   ManagedPageHeader,
   ManagedProductsList,
@@ -13,14 +13,14 @@ import {
 export function SellerProductsPage() {
   const { state, applyFilters, reset: resetFilters, setPage } = useManagedListQuery(false);
 
-  const categoriesQuery = useCategoriesQuery();
+  const categoriesQuery = useCategoriesQuery(true);
   const productsQuery = useManagedProductsQuery(
     'seller',
     { status: state.status, categoryId: state.categoryId, sellerId: '' },
     state.page
   );
 
-  const categoryOptions = categoriesQuery.data ? getCategoryOptions(categoriesQuery.data) : [];
+  const categoryOptions = categoriesQuery.data ? getCategoryIdGroups(categoriesQuery.data) : [];
   const isFiltered = state.status !== 'ALL' || Boolean(state.categoryId);
 
   return (
@@ -29,7 +29,7 @@ export function SellerProductsPage() {
         backTo="/profile"
         backLabel="← Профиль"
         title="Мои товары"
-        subtitle="Управляйте ассортиментом своего магазина"
+        subtitle="Товары вашего магазина"
         action={
           <Button component={Link} to="/seller/products/new" color="brandBlue" h={44}>
             Добавить товар
@@ -58,7 +58,7 @@ export function SellerProductsPage() {
         onRetry={() => void productsQuery.refetch()}
         createPath="/seller/products/new"
         emptyTitle="У вас пока нет товаров"
-        emptyDescription="Создайте первый товар — он сразу появится в каталоге."
+        emptyDescription="Добавьте первый товар — он сразу появится в каталоге."
         isFiltered={isFiltered}
         onResetFilters={resetFilters}
       />

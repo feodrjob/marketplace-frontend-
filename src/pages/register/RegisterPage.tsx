@@ -70,7 +70,7 @@ export function RegisterPage() {
   return (
     <AuthCardLayout
       title="Регистрация покупателя"
-      subtitle="Создайте аккаунт покупателя и делайте покупки на маркетплейсе"
+      subtitle="Создайте аккаунт для покупок"
       footer={
         <Text fz={13} c="dimmed" ta="center" mt="md">
           Уже есть аккаунт?{' '}

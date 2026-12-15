@@ -1,7 +1,7 @@
 export {
   type CategoryGroup,
   type CategoryOption,
-  getCategoryOptions,
+  getCategoryIdGroups,
   getCategorySlugGroups,
   getCategorySlugOptions,
   getProductCategoryLabel,
@@ -16,6 +16,6 @@ export type {
 } from './model/types';
 export { useCategoriesQuery } from './model/useCategoriesQuery';
 export { useProductQuery } from './model/useProductQuery';
-export { PRODUCT_QUERY_KEYS, useProductsQuery } from './model/useProductsQuery';
+export { useProductsQuery } from './model/useProductsQuery';
 export { ProductCard } from './ui/ProductCard';
 export { ProductImage } from './ui/ProductImage';

@@ -15,11 +15,7 @@ export function AdminProductFormPage() {
       backTo="/admin/products"
       backLabel="← Модерация"
       title={mode === 'create' ? 'Новый товар' : 'Редактирование товара'}
-      subtitle={
-        mode === 'create'
-          ? 'Создайте товар от имени любого продавца.'
-          : 'Измените карточку и сохраните изменения.'
-      }
+      subtitle={mode === 'create' ? 'Заполните карточку товара' : 'Обновите данные товара'}
     />
   );
 

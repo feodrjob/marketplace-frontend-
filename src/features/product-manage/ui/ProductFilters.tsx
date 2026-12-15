@@ -1,6 +1,6 @@
 import { Button, Group, Paper, Select, SimpleGrid } from '@mantine/core';
 import type { ManagedProductStatus, SellerSelectOption } from '@/entities/managed-product';
-import type { CategoryOption } from '@/entities/product';
+import type { CategoryGroup } from '@/entities/product';
 
 const STATUS_OPTIONS = [
   { value: 'ALL', label: 'Все статусы' },
@@ -13,7 +13,7 @@ interface ProductFiltersProps {
   status: ManagedProductStatus | 'ALL';
   categoryId: string;
   sellerId: string;
-  categories: CategoryOption[];
+  categories: CategoryGroup[];
   sellers: SellerSelectOption[];
   showSeller: boolean;
   categoriesLoading?: boolean;

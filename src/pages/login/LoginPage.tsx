@@ -57,7 +57,7 @@ export function LoginPage() {
   return (
     <AuthCardLayout
       title="Вход в Т-Маркет"
-      subtitle="Войдите в личный кабинет с безопасным JWT-токеном"
+      subtitle="Войдите в личный кабинет"
       footer={
         <Text fz={13} c="dimmed" ta="center" mt="md">
           Нет аккаунта?{' '}
