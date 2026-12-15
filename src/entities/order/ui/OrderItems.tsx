@@ -35,6 +35,13 @@ export function OrderItems({ items }: OrderItemsProps) {
               <div className={classes.meta}>
                 {Formatter.bonuses(item.priceSnapshot)} × {item.quantity}
               </div>
+              {item.availableStock !== null && item.availableStock !== undefined ? (
+                <div className={classes.meta}>
+                  {item.availableStock > 0
+                    ? `На складе: ${item.availableStock} шт.`
+                    : 'Нет в наличии'}
+                </div>
+              ) : null}
             </div>
             <div className={classes.subtotal}>{Formatter.bonuses(item.subtotal)}</div>
           </div>

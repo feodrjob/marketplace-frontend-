@@ -34,6 +34,8 @@ function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedP
             </Text>
             <Text fz={12} c="dimmed" mt={2} style={{ overflowWrap: 'anywhere' }}>
               {product.categoryName} · {Formatter.price(product.price)}
+              {' · '}
+              {product.stock > 0 ? `В наличии: ${product.stock} шт.` : 'Нет в наличии'}
               {scope === 'admin' ? ` · ${seller}` : ''} · от {Formatter.date(product.createdAt)}
             </Text>
           </div>

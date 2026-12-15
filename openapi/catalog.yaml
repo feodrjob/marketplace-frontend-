@@ -1032,6 +1032,11 @@ components:
           type: integer
           format: int64
           minimum: 1
+        stock:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Available stock quantity on the warehouse
         categoryId:
           type:
           - string
@@ -1070,6 +1075,11 @@ components:
         price:
           type: integer
           format: int64
+        stock:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Available stock quantity on the warehouse
         categoryId:
           type: string
           format: uuid
@@ -1117,6 +1127,7 @@ components:
       - sellerDescription
       - sellerId
       - status
+      - stock
       - title
       - updatedAt
     ProductImageResponse:
@@ -1268,6 +1279,12 @@ components:
           description: Цена в целых бонусах
           example: 1500
           minimum: 1
+        stock:
+          type: integer
+          format: int32
+          description: Доступный остаток товара на складе
+          example: 10
+          minimum: 0
         categoryId:
           type: string
           format: uuid
@@ -1326,6 +1343,7 @@ components:
       - price
       - sellerDescription
       - sellerId
+      - stock
       - title
       - updatedAt
     CategoryResponse:

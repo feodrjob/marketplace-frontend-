@@ -12,6 +12,7 @@ import { getErrorMessage } from '@/shared/lib';
 export interface AddToCartProduct {
   id: string;
   title: string;
+  stock?: number;
 }
 
 export function useAddToCart(product: AddToCartProduct) {
@@ -26,6 +27,10 @@ export function useAddToCart(product: AddToCartProduct) {
     ? (cartQuery.data?.items.find((item) => item.productId === product.id)?.quantity ?? 0)
     : (guestItems.find((item) => item.productId === product.id)?.quantity ?? 0);
 
+  const maxQuantity = product.stock;
+  const outOfStock = maxQuantity !== undefined && maxQuantity <= 0;
+  const atLimit = maxQuantity !== undefined && quantity >= maxQuantity;
+
   const showError = (title: string, error: unknown) => {
     notifications.show({
       color: 'red',
@@ -35,7 +40,7 @@ export function useAddToCart(product: AddToCartProduct) {
   };
 
   const increment = () => {
-    if (!canBuy) {
+    if (!canBuy || outOfStock || atLimit) {
       return;
     }
 
@@ -97,5 +102,7 @@ export function useAddToCart(product: AddToCartProduct) {
     increment,
     decrement,
     isPending: addMutation.isPending || updateMutation.isPending,
+    atLimit,
+    outOfStock,
   };
 }

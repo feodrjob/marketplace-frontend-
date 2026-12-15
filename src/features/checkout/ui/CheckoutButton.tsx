@@ -46,13 +46,19 @@ export function CheckoutButton({ totalAmount, disabled }: CheckoutButtonProps) {
         onError: (error) => {
           const status = axios.isAxiosError(error) ? error.response?.status : undefined;
 
-          if (status === 409) {
+          if (status === 409 || status === 422) {
             idempotencyKeyRef.current = null;
             void queryClient.invalidateQueries({ queryKey: getGetCartQueryKey() });
             void queryClient.invalidateQueries({ queryKey: getGetWalletQueryKey() });
+            void queryClient.invalidateQueries({
+              predicate: (query) => {
+                const key = query.queryKey[0];
+                return typeof key === 'string' && key.startsWith('/api/v1/catalog');
+              },
+            });
             notifications.show({
-              color: 'yellow',
-              title: 'Сумма корзины изменилась',
+              color: status === 409 ? 'yellow' : 'red',
+              title: status === 409 ? 'Корзина изменилась' : 'Не удалось оформить заказ',
               message: getErrorMessage(error, 'Проверьте состав корзины и попробуйте снова.'),
             });
             return;

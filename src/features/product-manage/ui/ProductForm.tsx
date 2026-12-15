@@ -54,6 +54,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
       title: product?.title ?? '',
       categoryId: product?.categoryId ?? '',
       price: product ? String(product.price) : '',
+      stock: product ? String(product.stock ?? 0) : '0',
       description: product?.description ?? '',
       sellerId: '',
     },
@@ -111,6 +112,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
       title: values.title.trim(),
       categoryId: values.categoryId,
       price: Number(values.price),
+      stock: Number(values.stock),
       description: values.description.trim() || undefined,
       imageIds,
       ...(requireSeller ? { sellerId: values.sellerId.trim() } : {}),
@@ -192,6 +194,19 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
           {...form.getInputProps('price')}
           onChange={(event) =>
             form.setFieldValue('price', event.currentTarget.value.replace(/\D/g, ''))
+          }
+        />
+
+        <TextInput
+          label="Остаток на складе, шт."
+          required
+          inputMode="numeric"
+          description="Сколько единиц товара доступно для покупки. Покупатели не смогут заказать больше."
+          placeholder="0"
+          key={form.key('stock')}
+          {...form.getInputProps('stock')}
+          onChange={(event) =>
+            form.setFieldValue('stock', event.currentTarget.value.replace(/\D/g, ''))
           }
         />
 

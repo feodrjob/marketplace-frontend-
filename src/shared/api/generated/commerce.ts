@@ -114,6 +114,12 @@ export interface CartItemResponse {
   /** @minimum 1 */
   quantity: number;
   /**
+     * Актуальный остаток товара на складе (null, если товар удалён)
+     * @minimum 0
+     * @nullable
+     */
+  availableStock: number | null;
+  /**
      * Стоимость позиции (`price * quantity`) для доступных товаров
      * @minimum 1
      * @nullable
@@ -278,6 +284,12 @@ export interface OrderItemResponse {
   imageMediaIdSnapshot: string | null;
   /** @minimum 1 */
   quantity: number;
+  /**
+     * Актуальный остаток товара на складе (null, если товар удалён)
+     * @minimum 0
+     * @nullable
+     */
+  availableStock?: number | null;
   /**
      * Сумма по позиции (`priceSnapshot * quantity`)
      * @minimum 1
@@ -1389,11 +1401,12 @@ export const useTopUpWallet = <TError = BadRequestResponse | UnauthorizedRespons
  *    ранее сохранённый ответ без повторного списания, R-01).
  * 2. Проверка, что корзина не пуста (R-08).
  * 3. Сверка товаров с Catalog Service (`POST /internal/products/validate-batch`):
- *    все позиции в статусе `ACTIVE`, отсутствие самопокупки (R-03), актуальность цен (R-02).
+ *    все позиции в статусе `ACTIVE`, `stock >= quantity`, отсутствие самопокупки (R-03), актуальность цен (R-02).
  * 4. Блокировка строки кошелька (`SELECT ... FOR UPDATE`), проверка `balance >= totalAmount`.
- * 5. Сплитование корзины по уникальным `sellerId` на N независимых заказов в статусе `PAID`
+ * 5. Резервирование остатков в Catalog Service (`POST /internal/products/reserve-stock`).
+ * 6. Сплитование корзины по уникальным `sellerId` на N независимых заказов в статусе `PAID`
  *    со снимками `titleSnapshot`, `priceSnapshot`, `imageMediaIdSnapshot` и `sellerNameSnapshot`.
- * 6. Списание бонусов, запись `ORDER_PAYMENT` в `bonus_transactions` на каждый созданный
+ * 7. Списание бонусов, запись `ORDER_PAYMENT` в `bonus_transactions` на каждый созданный
  *    заказ (`orderId` = id заказа, `amount` = `-order.totalAmount`) и очистка корзины.
  * @summary Оформить заказ из корзины
  */
@@ -1454,11 +1467,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  *    ранее сохранённый ответ без повторного списания, R-01).
  * 2. Проверка, что корзина не пуста (R-08).
  * 3. Сверка товаров с Catalog Service (`POST /internal/products/validate-batch`):
- *    все позиции в статусе `ACTIVE`, отсутствие самопокупки (R-03), актуальность цен (R-02).
+ *    все позиции в статусе `ACTIVE`, `stock >= quantity`, отсутствие самопокупки (R-03), актуальность цен (R-02).
  * 4. Блокировка строки кошелька (`SELECT ... FOR UPDATE`), проверка `balance >= totalAmount`.
- * 5. Сплитование корзины по уникальным `sellerId` на N независимых заказов в статусе `PAID`
+ * 5. Резервирование остатков в Catalog Service (`POST /internal/products/reserve-stock`).
+ * 6. Сплитование корзины по уникальным `sellerId` на N независимых заказов в статусе `PAID`
  *    со снимками `titleSnapshot`, `priceSnapshot`, `imageMediaIdSnapshot` и `sellerNameSnapshot`.
- * 6. Списание бонусов, запись `ORDER_PAYMENT` в `bonus_transactions` на каждый созданный
+ * 7. Списание бонусов, запись `ORDER_PAYMENT` в `bonus_transactions` на каждый созданный
  *    заказ (`orderId` = id заказа, `amount` = `-order.totalAmount`) и очистка корзины.
  * @summary Оформить заказ из корзины
  */
@@ -1685,10 +1699,11 @@ export function useGetBuyerOrder<TData = Awaited<ReturnType<typeof getBuyerOrder
 
 /**
  * Отменяет заказ покупателя в статусе `PAID` или `IN_PROGRESS` (US-6.2).
- * Атомарно переводит статус в `CANCELLED` и начисляет возврат `ORDER_REFUND`
- * на сумму именно этого заказа (`totalAmount`). Отмена одного заказа не затрагивает
- * другие заказы из того же чекаута. Повторная отмена или отмена `COMPLETED`
- * возвращает `409 Conflict` без повторного начисления бонусов.
+ * Атомарно переводит статус в `CANCELLED`, начисляет возврат `ORDER_REFUND`
+ * на сумму именно этого заказа (`totalAmount`) и возвращает списанные остатки
+ * товаров в Catalog Service (`POST /internal/products/release-stock`).
+ * Отмена одного заказа не затрагивает другие заказы из того же чекаута.
+ * Повторная отмена или отмена `COMPLETED` возвращает `409 Conflict` без повторного начисления бонусов.
  * @summary Отменить свой заказ и вернуть бонусы
  */
 export const cancelBuyerOrder = (
@@ -1742,10 +1757,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     /**
  * Отменяет заказ покупателя в статусе `PAID` или `IN_PROGRESS` (US-6.2).
- * Атомарно переводит статус в `CANCELLED` и начисляет возврат `ORDER_REFUND`
- * на сумму именно этого заказа (`totalAmount`). Отмена одного заказа не затрагивает
- * другие заказы из того же чекаута. Повторная отмена или отмена `COMPLETED`
- * возвращает `409 Conflict` без повторного начисления бонусов.
+ * Атомарно переводит статус в `CANCELLED`, начисляет возврат `ORDER_REFUND`
+ * на сумму именно этого заказа (`totalAmount`) и возвращает списанные остатки
+ * товаров в Catalog Service (`POST /internal/products/release-stock`).
+ * Отмена одного заказа не затрагивает другие заказы из того же чекаута.
+ * Повторная отмена или отмена `COMPLETED` возвращает `409 Conflict` без повторного начисления бонусов.
  * @summary Отменить свой заказ и вернуть бонусы
  */
 export const useCancelBuyerOrder = <TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse | ServiceUnavailableResponse,

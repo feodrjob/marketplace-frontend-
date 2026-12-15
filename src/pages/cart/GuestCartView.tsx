@@ -111,7 +111,16 @@ export function GuestCartView() {
                       {product?.companyName ?? 'Магазин'}
                     </Text>
                     {product ? (
-                      <Text fz={13}>{Formatter.bonuses(product.price)} за шт.</Text>
+                      <>
+                        <Text fz={13}>{Formatter.bonuses(product.price)} за шт.</Text>
+                        <Text fz={12} c={item.quantity > product.stock ? 'red.7' : 'dimmed'}>
+                          {product.stock <= 0
+                            ? 'Нет в наличии'
+                            : item.quantity > product.stock
+                              ? `На складе только ${product.stock} шт.`
+                              : `В наличии: ${product.stock} шт.`}
+                        </Text>
+                      </>
                     ) : (
                       <Text fz={13} c="dimmed">
                         Удалите позицию из корзины.
@@ -140,6 +149,7 @@ export function GuestCartView() {
                           variant="default"
                           size={44}
                           aria-label={`Увеличить количество: ${product.title}`}
+                          disabled={item.quantity >= product.stock}
                           onClick={() =>
                             guestCartStore.setQuantity(item.productId, item.quantity + 1)
                           }

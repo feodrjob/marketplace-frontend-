@@ -185,6 +185,11 @@ export function ProductDetailPage() {
             {product.title}
           </Title>
           <Text className={classes.price}>{Formatter.price(product.price)}</Text>
+          <Text className={`${classes.stock} ${product.stock <= 0 ? classes.stockEmpty : ''}`}>
+            {product.stock > 0
+              ? `В наличии: ${Formatter.number(product.stock)} шт.`
+              : 'Нет в наличии'}
+          </Text>
 
           <div className={classes.buyAction}>
             <AddToCartButton product={product} fullWidth />
@@ -193,7 +198,13 @@ export function ProductDetailPage() {
           <Divider my="md" />
 
           <Text className={classes.metaLabel}>Продавец</Text>
-          <Text className={classes.metaValue}>{sellerName}</Text>
+          <Anchor
+            component={Link}
+            to={`/sellers/${product.sellerId}`}
+            className={classes.sellerLink}
+          >
+            {sellerName}
+          </Anchor>
 
           <Divider my="md" />
 

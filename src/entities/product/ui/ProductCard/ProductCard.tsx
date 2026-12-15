@@ -13,12 +13,16 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, action }: ProductCardProps) {
-  const sellerName = product.companyName ?? 'Магазин';
+  const sellerName = product.companyName ?? 'Продавец';
   const firstImage = [...product.images].sort((a, b) => a.sortOrder - b.sortOrder)[0];
 
   return (
     <Card padding="sm" radius="sm" withBorder className={classes.card}>
-      <Link to={`/product/${product.id}`} state={{ fromCatalog: true }} className={classes.link}>
+      <Link
+        to={`/product/${product.id}`}
+        state={{ fromCatalog: true }}
+        className={classes.imageLink}
+      >
         <Card.Section>
           <div className={classes.image}>
             <ProductImage
@@ -29,28 +33,36 @@ export function ProductCard({ product, action }: ProductCardProps) {
             />
           </div>
         </Card.Section>
+      </Link>
 
-        <Group gap={6} mt={8} wrap="nowrap">
-          <Text className={classes.category}>{product.categoryName}</Text>
-          {isProductNew(product.createdAt) && (
-            <Badge size="xs" variant="light" color="brandBlue">
-              Новинка
-            </Badge>
-          )}
-        </Group>
+      <Group gap={6} mt={8} wrap="nowrap">
+        <Text className={classes.category}>{product.categoryName}</Text>
+        {isProductNew(product.createdAt) && (
+          <Badge size="xs" variant="light" color="brandBlue">
+            Новинка
+          </Badge>
+        )}
+      </Group>
+      <Link
+        to={`/product/${product.id}`}
+        state={{ fromCatalog: true }}
+        className={classes.titleLink}
+      >
         <Text className={classes.title} lineClamp={2}>
           {product.title}
         </Text>
-        {product.description ? (
-          <Text className={classes.description} lineClamp={2}>
-            {product.description}
-          </Text>
-        ) : null}
-        <Text className={classes.seller} lineClamp={1}>
+      </Link>
+      {product.description ? (
+        <Text className={classes.description} lineClamp={2}>
+          {product.description}
+        </Text>
+      ) : null}
+      <Link to={`/sellers/${product.sellerId}`} className={classes.seller}>
+        <Text component="span" lineClamp={1}>
           {sellerName}
         </Text>
-        <Text className={classes.price}>{Formatter.price(product.price)}</Text>
       </Link>
+      <Text className={classes.price}>{Formatter.price(product.price)}</Text>
       {action ? <div className={classes.action}>{action}</div> : null}
     </Card>
   );

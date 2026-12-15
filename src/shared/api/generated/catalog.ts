@@ -37,6 +37,11 @@ export interface SaveProductRequest {
   description?: string | null;
   /** @minimum 1 */
   price: number;
+  /**
+     * Available stock quantity on the warehouse
+     * @minimum 0
+     */
+  stock?: number;
   /** @nullable */
   categoryId: string | null;
   /** @nullable */
@@ -73,6 +78,11 @@ export interface ManagedProductResponse {
   /** @nullable */
   description: string | null;
   price: number;
+  /**
+     * Available stock quantity on the warehouse
+     * @minimum 0
+     */
+  stock: number;
   categoryId: string;
   categoryName: string;
   categorySlug: string;
@@ -146,6 +156,11 @@ export interface ProductResponse {
      * @minimum 1
      */
   price: number;
+  /**
+     * Доступный остаток товара на складе
+     * @minimum 0
+     */
+  stock: number;
   /** Идентификатор категории */
   categoryId: string;
   /** Название категории */

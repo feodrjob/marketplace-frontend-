@@ -149,7 +149,11 @@ export function BuyerCartView() {
     : undefined;
   const wallet = walletQuery.data;
   const lacksBonuses = wallet !== undefined && wallet.balance < cart.totalAmount;
-  const checkoutDisabled = cart.hasUnavailableItems || cart.totalAmount <= 0 || lacksBonuses;
+  const hasStockIssue = cart.items.some(
+    (item) => item.available && item.availableStock !== null && item.quantity > item.availableStock
+  );
+  const checkoutDisabled =
+    cart.hasUnavailableItems || hasStockIssue || cart.totalAmount <= 0 || lacksBonuses;
 
   return (
     <Stack gap={20}>
@@ -224,6 +228,13 @@ export function BuyerCartView() {
                       ? `${Formatter.bonuses(item.price)} за шт.`
                       : 'Цена недоступна'}
                   </Text>
+                  {item.available && item.availableStock !== null ? (
+                    <Text fz={12} c={item.quantity > item.availableStock ? 'red.7' : 'dimmed'}>
+                      {item.quantity > item.availableStock
+                        ? `На складе только ${item.availableStock} шт.`
+                        : `В наличии: ${item.availableStock} шт.`}
+                    </Text>
+                  ) : null}
                 </div>
 
                 <div className={classes.controls}>
@@ -247,7 +258,10 @@ export function BuyerCartView() {
                           variant="default"
                           size={44}
                           aria-label={`Увеличить количество: ${productTitle}`}
-                          disabled={controlsDisabled}
+                          disabled={
+                            controlsDisabled ||
+                            (item.availableStock !== null && item.quantity >= item.availableStock)
+                          }
                           onClick={() => handleQuantityChange(item, item.quantity + 1)}
                         >
                           +
@@ -314,6 +328,13 @@ export function BuyerCartView() {
                 Пополнить кошелёк
               </Anchor>
             </Group>
+          ) : null}
+
+          {hasStockIssue ? (
+            <Text fz={13} c="red.7">
+              Некоторые товары превышают остаток на складе. Уменьшите количество, чтобы оформить
+              заказ.
+            </Text>
           ) : null}
 
           {lacksBonuses ? (
