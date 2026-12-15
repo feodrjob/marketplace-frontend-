@@ -6,19 +6,23 @@ import {
   Group,
   Paper,
   SimpleGrid,
+  Skeleton,
   Stack,
   Text,
   Title,
 } from '@mantine/core';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/entities/user';
+import { useWalletQuery } from '@/entities/wallet';
 import { useLogoutMutation } from '@/features/auth-by-email';
+import { Formatter } from '@/shared/lib';
 import classes from './ProfilePage.module.css';
 
 export function ProfilePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const logoutMutation = useLogoutMutation();
+  const walletQuery = useWalletQuery(user?.role === 'BUYER');
 
   if (!user) {
     return null;
@@ -138,6 +142,22 @@ export function ProfilePage() {
 
         {user.role === 'BUYER' && (
           <Stack gap="sm" mb="sm">
+            <Paper p="sm" radius="sm" withBorder>
+              <Text fz={13} c="dimmed">
+                Баланс кошелька
+              </Text>
+              {walletQuery.isLoading ? (
+                <Skeleton height={28} width={160} mt={4} />
+              ) : walletQuery.data ? (
+                <Text fz={22} fw={700} mt={2} className={classes.balance}>
+                  {Formatter.bonuses(walletQuery.data.balance)}
+                </Text>
+              ) : (
+                <Text fz={13} c="dimmed" mt={2}>
+                  Не удалось загрузить баланс
+                </Text>
+              )}
+            </Paper>
             <Button component={Link} to="/orders" color="brandBlue" fullWidth radius="sm" h={44}>
               Мои заказы
             </Button>
