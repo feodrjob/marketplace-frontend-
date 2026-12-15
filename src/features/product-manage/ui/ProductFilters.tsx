@@ -58,9 +58,11 @@ export function ProductFilters({
         <Select
           label="Категория"
           size="sm"
+          searchable
           allowDeselect={false}
           disabled={categoriesLoading}
           placeholder={categoriesLoading ? 'Загрузка…' : undefined}
+          nothingFoundMessage="Категории не найдены"
           data={categoryOptions}
           value={categoryId || 'all'}
           onChange={(value) => onChange({ categoryId: value === 'all' ? '' : (value ?? '') })}
