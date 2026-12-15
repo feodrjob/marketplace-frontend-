@@ -3,14 +3,19 @@ name: Build
 on:
   push:
     branches:
-      - main
+      - develop
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: marketplace-frontend-develop
+  cancel-in-progress: false
+
 jobs:
   checks:
+    if: ${{ github.ref == 'refs/heads/develop' }}
     uses: ./.github/workflows/ci.yml
 
   build:
@@ -46,9 +51,16 @@ jobs:
           file: Dockerfile
           platforms: linux/amd64
           push: true
-          build-args: VITE_USE_MOCKS=false
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
           tags: |
             ${{ steps.image.outputs.name }}:latest
             ${{ steps.image.outputs.name }}:${{ github.sha }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
+
+  deploy:
+    needs: build
+    uses: ./.github/workflows/deploy-swarm.yml
+    secrets: inherit
