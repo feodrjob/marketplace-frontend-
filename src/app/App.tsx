@@ -8,7 +8,6 @@ import { AppRouter } from './router';
 
 export function App() {
   const location = useLocation();
-  const routeKey = `${location.pathname}${location.search}${location.hash}`;
 
   return (
     <div className="app-layout">
@@ -17,7 +16,7 @@ export function App() {
         {/* Ошибка страницы не должна убивать шапку и навигацию */}
         <QueryErrorResetBoundary>
           {({ reset }) => (
-            <ErrorBoundary resetKey={routeKey} onReset={reset}>
+            <ErrorBoundary key={location.pathname} onReset={reset}>
               <AppRouter />
             </ErrorBoundary>
           )}
