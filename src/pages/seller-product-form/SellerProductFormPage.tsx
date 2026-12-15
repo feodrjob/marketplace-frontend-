@@ -15,11 +15,7 @@ export function SellerProductFormPage() {
       backTo="/seller/products"
       backLabel="← Мои товары"
       title={mode === 'create' ? 'Новый товар' : 'Редактирование товара'}
-      subtitle={
-        mode === 'create'
-          ? 'Заполните карточку — товар сразу появится в каталоге.'
-          : 'Измените карточку и сохраните изменения.'
-      }
+      subtitle={mode === 'create' ? 'Заполните карточку товара' : 'Обновите данные товара'}
     />
   );
 

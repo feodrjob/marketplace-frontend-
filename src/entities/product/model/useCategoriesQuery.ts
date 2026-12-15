@@ -8,7 +8,7 @@ import {
  * Публичные категории витрины.
  * tree=true — дерево для фильтра каталога, tree=false — плоский список.
  */
-export function useCategoriesQuery(tree = false) {
+export function useCategoriesQuery(tree = true) {
   const params = { tree } as const;
 
   return useQuery({

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PRODUCT_QUERY_KEYS } from '@/entities/product';
+import { getListCatalogProductsQueryKey } from '@/shared/api/generated/catalog';
 import { managedProductApi } from '../api/managedProductApi';
 import type {
   ManagedProduct,
@@ -24,8 +24,21 @@ function useInvalidateManagedProducts() {
 
   return () => {
     queryClient.invalidateQueries({ queryKey: MANAGED_PRODUCT_QUERY_KEYS.all });
-    // Скрытие, публикация и удаление меняют публичную витрину.
-    queryClient.invalidateQueries({ queryKey: PRODUCT_QUERY_KEYS.all });
+
+    // Orval хранит список и детальную под разными URL-ключами:
+    // '/api/v1/catalog/products' и '/api/v1/catalog/products/{id}'.
+    const catalogProductsKey = getListCatalogProductsQueryKey()[0];
+    const catalogProductDetailPrefix = `${catalogProductsKey}/`;
+
+    queryClient.invalidateQueries({
+      predicate: (query) => {
+        const key = query.queryKey[0];
+        return (
+          typeof key === 'string' &&
+          (key === catalogProductsKey || key.startsWith(catalogProductDetailPrefix))
+        );
+      },
+    });
   };
 }
 

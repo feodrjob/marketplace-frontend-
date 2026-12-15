@@ -13,7 +13,7 @@ import {
   useUpdateManagedProductMutation,
 } from '@/entities/managed-product';
 import { deleteMediaSilently } from '@/entities/media';
-import { getCategoryOptions, useCategoriesQuery } from '@/entities/product';
+import { getCategoryIdGroups, useCategoriesQuery } from '@/entities/product';
 import { ProductImagesField } from '@/features/product-images';
 import { getErrorMessage, getValidationErrors } from '@/shared/lib';
 import { adminProductFormSchema, type ProductFormValues, productFormSchema } from '../model/schema';
@@ -30,20 +30,21 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
   const requireSeller = isAdmin && mode === 'create';
   const listPath = scope === 'seller' ? '/seller/products' : '/admin/products';
 
-  const categoriesQuery = useCategoriesQuery();
+  const categoriesQuery = useCategoriesQuery(true);
   const sellerOptionsQuery = useSellerOptionsQuery(requireSeller);
   const createMutation = useCreateManagedProductMutation(scope);
   const updateMutation = useUpdateManagedProductMutation(scope);
 
   const categoryOptions = useMemo(() => {
-    const options = categoriesQuery.data ? getCategoryOptions(categoriesQuery.data) : [];
+    const groups = categoriesQuery.data ? getCategoryIdGroups(categoriesQuery.data) : [];
+    const leafIds = new Set(groups.flatMap((group) => group.items.map((item) => item.value)));
 
     // При редактировании категория может быть уже недоступна в публичном дереве.
-    if (product && !options.some((option) => option.value === product.categoryId)) {
-      return [{ value: product.categoryId, label: product.categoryName }, ...options];
+    if (product && !leafIds.has(product.categoryId)) {
+      return [{ value: product.categoryId, label: product.categoryName }, ...groups];
     }
 
-    return options;
+    return groups;
   }, [categoriesQuery.data, product]);
 
   const sellerOptions = sellerOptionsQuery.data ?? [];
@@ -222,7 +223,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
               label="ID продавца"
               required
               placeholder="UUID продавца"
-              description="Список продавцов недоступен — укажите идентификатор вручную."
+              description="Не удалось загрузить список продавцов. Укажите ID продавца вручную."
               disabled={sellerOptionsQuery.isLoading}
               key={form.key('sellerId')}
               {...form.getInputProps('sellerId')}
