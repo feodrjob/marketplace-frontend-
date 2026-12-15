@@ -7,12 +7,6 @@ import {
 } from '@/shared/api/generated/catalog';
 import type { ProductFilters, ProductListResponse } from './types';
 
-export const PRODUCT_QUERY_KEYS = {
-  all: ['products'] as const,
-  list: (filters: ProductFilters) => ['products', filters] as const,
-  detail: (id: string) => ['products', id] as const,
-} as const;
-
 const PAGE_SIZE = 20;
 
 function toParams(filters: ProductFilters, size: number): ListCatalogProductsParams {
