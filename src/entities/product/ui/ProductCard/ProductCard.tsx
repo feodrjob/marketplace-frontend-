@@ -23,7 +23,7 @@ export function ProductCard({ product, action }: ProductCardProps) {
         state={{ fromCatalog: true }}
         className={classes.imageLink}
       >
-        <Card.Section>
+        <Card.Section className={classes.imageSection}>
           <div className={classes.image}>
             <ProductImage
               mediaId={firstImage?.mediaId}
@@ -43,7 +43,11 @@ export function ProductCard({ product, action }: ProductCardProps) {
             variant="light"
             color="brandBlue"
             styles={{
-              label: { overflow: 'visible', textOverflow: 'clip', whiteSpace: 'nowrap' },
+              label: {
+                overflow: 'visible',
+                textOverflow: 'clip',
+                whiteSpace: 'nowrap',
+              },
             }}
             style={{ flexShrink: 0 }}
           >
