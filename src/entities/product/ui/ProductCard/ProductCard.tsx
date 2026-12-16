@@ -19,7 +19,7 @@ export function ProductCard({ product, action }: ProductCardProps) {
   return (
     <Card padding="sm" radius="sm" withBorder className={classes.card}>
       <Link to={`/product/${product.id}`} state={{ fromCatalog: true }} className={classes.link}>
-        <Card.Section>
+        <Card.Section className={classes.imageSection}>
           <div className={classes.image}>
             <ProductImage
               mediaId={firstImage?.mediaId}

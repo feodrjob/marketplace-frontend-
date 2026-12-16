@@ -28,6 +28,10 @@
   margin-top: 10px;
 }
 
+.imageSection.imageSection {
+  margin-bottom: 0;
+}
+
 .image {
   display: flex;
   align-items: center;
