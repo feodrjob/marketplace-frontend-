@@ -4,6 +4,7 @@ import type { ManagedProduct, ManagedScope } from '@/entities/managed-product';
 import { Formatter, getErrorMessage } from '@/shared/lib';
 import { ProductActions } from './ProductActions';
 import { ProductStatusBadge } from './ProductStatusBadge';
+import { ProductStockEditor } from './ProductStockEditor';
 
 const SKELETON_KEYS = ['product-skeleton-1', 'product-skeleton-2', 'product-skeleton-3'] as const;
 
@@ -46,6 +47,10 @@ function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedP
           <Text fz={13} c="dimmed" lineClamp={2} style={{ overflowWrap: 'anywhere' }}>
             {product.description}
           </Text>
+        ) : null}
+
+        {product.status !== 'ARCHIVED' ? (
+          <ProductStockEditor scope={scope} product={product} />
         ) : null}
 
         <ProductActions scope={scope} product={product} />

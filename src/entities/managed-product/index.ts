@@ -14,6 +14,7 @@ export {
   useDeleteManagedProductMutation,
   useUpdateManagedProductMutation,
   useUpdateManagedProductStatusMutation,
+  useUpdateManagedProductStockMutation,
 } from './model/useManagedProductMutations';
 export { useManagedProductQuery } from './model/useManagedProductQuery';
 export {

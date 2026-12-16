@@ -26,6 +26,7 @@ import {
   useCategoriesQuery,
   useProductsQuery,
 } from '@/entities/product';
+import { useCatalogSellersQuery } from '@/entities/seller';
 import { AddToCartButton } from '@/features/add-to-cart';
 import { getErrorMessage } from '@/shared/lib';
 import classes from './CatalogExplorer.module.css';
@@ -47,6 +48,7 @@ const INITIAL_FILTERS: ProductFilters = {
   priceMin: '',
   priceMax: '',
   sort: '',
+  sellerId: '',
 };
 
 const SORT_VALUES = new Set(['', 'createdAt,desc', 'createdAt,asc', 'price,asc', 'price,desc']);
@@ -65,6 +67,7 @@ function parseFilters(params: URLSearchParams): ProductFilters {
     priceMin: digits(params.get('priceMin')),
     priceMax: digits(params.get('priceMax')),
     sort: SORT_VALUES.has(sort) ? sort : '',
+    sellerId: (params.get('seller') ?? '').trim(),
   };
 }
 
@@ -86,6 +89,9 @@ function buildSearchParams(filters: ProductFilters): URLSearchParams {
   if (filters.sort) {
     next.set('sort', filters.sort);
   }
+  if (filters.sellerId) {
+    next.set('seller', filters.sellerId);
+  }
 
   return next;
 }
@@ -98,10 +104,20 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [initialFilters] = useState(() => parseFilters(searchParams));
   const categoriesQuery = useCategoriesQuery(true);
+  const sellersQuery = useCatalogSellersQuery(!sellerId);
 
   const form = useForm<ProductFilters>({
     initialValues: initialFilters,
   });
+
+  const sellerOptions = useMemo(
+    () =>
+      (sellersQuery.data?.items ?? []).map((seller) => ({
+        value: seller.sellerId,
+        label: seller.companyName,
+      })),
+    [sellersQuery.data]
+  );
 
   const categoryGroups = useMemo<CategoryGroup[]>(
     () => (categoriesQuery.data ? getCategorySlugGroups(categoriesQuery.data) : []),
@@ -124,13 +140,15 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
   const [debouncedPriceMin] = useDebouncedValue(form.values.priceMin, 300);
   const [debouncedPriceMax] = useDebouncedValue(form.values.priceMax, 300);
 
+  const selectedSellerId = sellerId ?? (form.values.sellerId || undefined);
+
   const filters: ProductFilters = {
     q: debouncedQ.trim(),
     category: form.values.category,
     priceMin: debouncedPriceMin,
     priceMax: debouncedPriceMax,
     sort: form.values.sort,
-    sellerId,
+    sellerId: selectedSellerId,
   };
 
   const minPrice = filters.priceMin ? Number(filters.priceMin) : null;
@@ -207,6 +225,7 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
       priceMin: filters.priceMin,
       priceMax: filters.priceMax,
       sort: filters.sort,
+      sellerId: sellerId ? '' : (filters.sellerId ?? ''),
     });
     const current = new URLSearchParams(searchParams);
 
@@ -221,6 +240,8 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
     filters.priceMin,
     filters.priceMax,
     filters.sort,
+    filters.sellerId,
+    sellerId,
     searchParams,
     setSearchParams,
   ]);
@@ -239,7 +260,7 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
   return (
     <Stack gap={24}>
       <Paper className={classes.filtersCard} radius="sm" withBorder p="md">
-        <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: sellerId ? 4 : 5 }} spacing="md">
           <TextInput
             label="Поиск"
             size="sm"
@@ -308,6 +329,23 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
             />
           </SimpleGrid>
 
+          {!sellerId ? (
+            <Select
+              label="Продавец"
+              size="sm"
+              searchable
+              allowDeselect={false}
+              disabled={sellersQuery.isLoading}
+              placeholder={sellersQuery.isLoading ? 'Загрузка продавцов…' : undefined}
+              nothingFoundMessage="Продавцы не найдены"
+              data={[{ value: 'all', label: 'Все продавцы' }, ...sellerOptions]}
+              value={form.values.sellerId || 'all'}
+              onChange={(value) =>
+                form.setFieldValue('sellerId', value === 'all' ? '' : (value ?? ''))
+              }
+            />
+          ) : null}
+
           <Select
             label="Сортировка"
             size="sm"
@@ -353,7 +391,7 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
             <Text fz={14} c="dimmed">
               {filters.q
                 ? `По запросу «${filters.q}» ничего не найдено.`
-                : sellerId
+                : sellerId || filters.sellerId
                   ? 'У продавца пока нет товаров по выбранным фильтрам.'
                   : 'По выбранным фильтрам товаров нет.'}
             </Text>

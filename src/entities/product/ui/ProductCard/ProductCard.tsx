@@ -38,7 +38,15 @@ export function ProductCard({ product, action }: ProductCardProps) {
       <Group gap={6} mt={8} wrap="nowrap">
         <Text className={classes.category}>{product.categoryName}</Text>
         {isProductNew(product.createdAt) && (
-          <Badge size="xs" variant="light" color="brandBlue">
+          <Badge
+            size="xs"
+            variant="light"
+            color="brandBlue"
+            styles={{
+              label: { overflow: 'visible', textOverflow: 'clip', whiteSpace: 'nowrap' },
+            }}
+            style={{ flexShrink: 0 }}
+          >
             Новинка
           </Badge>
         )}

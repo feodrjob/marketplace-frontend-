@@ -121,11 +121,23 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
     const options = {
       onSuccess: (saved: ManagedProduct) => {
         savedRef.current = true;
+        const isHidden = saved.status === 'HIDDEN';
+
         notifications.show({
-          color: 'green',
-          title: mode === 'create' ? 'Товар создан' : 'Изменения сохранены',
-          message:
+          color: isHidden ? 'yellow' : 'green',
+          title:
             mode === 'create'
+              ? isHidden
+                ? 'Товар создан, но скрыт'
+                : 'Товар создан'
+              : isHidden
+                ? 'Изменения сохранены, товар скрыт'
+                : 'Изменения сохранены',
+          message: isHidden
+            ? saved.stock === 0
+              ? `«${saved.title}» сохранён со статусом «Скрыт»: остаток на складе 0 шт. Укажите остаток и опубликуйте товар.`
+              : `«${saved.title}» сохранён со статусом «Скрыт» и не показан в каталоге, пока вы его не опубликуете.`
+            : mode === 'create'
               ? `«${saved.title}» опубликован в каталоге.`
               : `«${saved.title}» обновлён.`,
         });

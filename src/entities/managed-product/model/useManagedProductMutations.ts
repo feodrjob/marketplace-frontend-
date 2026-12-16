@@ -19,6 +19,11 @@ interface UpdateStatusVariables {
   status: Extract<ManagedProductStatus, 'ACTIVE' | 'HIDDEN'>;
 }
 
+interface UpdateStockVariables {
+  id: string;
+  stock: number;
+}
+
 function useInvalidateManagedProducts() {
   const queryClient = useQueryClient();
 
@@ -72,6 +77,16 @@ export function useUpdateManagedProductStatusMutation(scope: ManagedScope) {
     mutationFn: ({ id, status }) => managedProductApi.updateStatus(scope, id, status),
     // 409 означает, что сервер уже перевёл товар в архив: список тоже надо обновить.
     onSettled: invalidate,
+  });
+}
+
+export function useUpdateManagedProductStockMutation(scope: ManagedScope) {
+  const invalidate = useInvalidateManagedProducts();
+
+  return useMutation<ManagedProduct, unknown, UpdateStockVariables>({
+    mutationFn: ({ id, stock }) => managedProductApi.updateStock(scope, id, stock),
+    onSuccess: invalidate,
+    onError: invalidate,
   });
 }
 

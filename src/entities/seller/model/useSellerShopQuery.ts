@@ -1,7 +1,7 @@
-import { useGetSellerShop } from '@/shared/api/generated/auth';
+import { useGetCatalogSeller } from '@/shared/api/generated/catalog';
 
 export function useSellerShopQuery(sellerId: string | undefined) {
-  return useGetSellerShop(sellerId ?? '', {
+  return useGetCatalogSeller(sellerId ?? '', {
     query: {
       enabled: Boolean(sellerId),
       retry: false,

@@ -10,8 +10,10 @@ import {
   searchAdminSellers,
   updateAdminProduct,
   updateAdminProductStatus,
+  updateAdminProductStock,
   updateSellerProduct,
   updateSellerProductStatus,
+  updateSellerProductStock,
 } from '@/shared/api/generated/catalog';
 import type {
   ManagedProduct,
@@ -93,6 +95,12 @@ export const managedProductApi = {
     return scope === 'admin'
       ? updateAdminProductStatus(id, { status })
       : updateSellerProductStatus(id, { status });
+  },
+
+  updateStock: async (scope: ManagedScope, id: string, stock: number): Promise<ManagedProduct> => {
+    return scope === 'admin'
+      ? updateAdminProductStock(id, { stock })
+      : updateSellerProductStock(id, { stock });
   },
 
   remove: async (scope: ManagedScope, id: string): Promise<void> => {
