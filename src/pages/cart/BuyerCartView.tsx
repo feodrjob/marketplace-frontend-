@@ -149,7 +149,11 @@ export function BuyerCartView() {
     : undefined;
   const wallet = walletQuery.data;
   const lacksBonuses = wallet !== undefined && wallet.balance < cart.totalAmount;
-  const checkoutDisabled = cart.hasUnavailableItems || cart.totalAmount <= 0 || lacksBonuses;
+  const hasStockIssue = cart.items.some(
+    (item) => item.available && item.availableStock !== null && item.quantity > item.availableStock
+  );
+  const checkoutDisabled =
+    cart.hasUnavailableItems || hasStockIssue || cart.totalAmount <= 0 || lacksBonuses;
 
   return (
     <Stack gap={20}>
@@ -179,6 +183,17 @@ export function BuyerCartView() {
           const isUpdating = updatingProductId === item.productId;
           const isRemoving = removingProductId === item.productId;
           const controlsDisabled = isUpdating || isRemoving;
+          const canOpenProduct = item.productStatus === 'ACTIVE' && item.title !== null;
+          const stockShortage =
+            item.productStatus === 'ACTIVE' &&
+            item.availableStock !== null &&
+            item.quantity > item.availableStock;
+          const canAdjustQuantity =
+            item.productStatus === 'ACTIVE' &&
+            item.availableStock !== null &&
+            (item.available || stockShortage);
+          const displaySubtotal =
+            item.price !== null ? (item.subtotal ?? item.price * item.quantity) : null;
 
           return (
             <Paper
@@ -199,7 +214,7 @@ export function BuyerCartView() {
                 </div>
 
                 <div className={classes.info}>
-                  {item.available ? (
+                  {canOpenProduct ? (
                     <Link to={`/product/${item.productId}`} className={classes.title}>
                       {productTitle}
                     </Link>
@@ -211,8 +226,13 @@ export function BuyerCartView() {
                   </Text>
                   {!item.available ? (
                     <Group gap={6} align="center">
-                      <Badge color="gray" variant="light" size="sm">
-                        Недоступно
+                      <Badge
+                        color={stockShortage ? 'yellow' : 'gray'}
+                        variant="light"
+                        size="sm"
+                        style={{ flexShrink: 0 }}
+                      >
+                        {stockShortage ? 'Не хватает остатка' : 'Недоступно'}
                       </Badge>
                       <Text fz={12} c="dimmed">
                         {item.unavailableReason ?? 'Товар нельзя купить в данный момент.'}
@@ -224,11 +244,20 @@ export function BuyerCartView() {
                       ? `${Formatter.bonuses(item.price)} за шт.`
                       : 'Цена недоступна'}
                   </Text>
+                  {(item.available || stockShortage) &&
+                  item.productStatus === 'ACTIVE' &&
+                  item.availableStock !== null ? (
+                    <Text fz={12} c={stockShortage ? 'red.7' : 'dimmed'}>
+                      {item.availableStock > 0
+                        ? `В наличии: ${item.availableStock} шт.`
+                        : 'Нет в наличии'}
+                    </Text>
+                  ) : null}
                 </div>
 
                 <div className={classes.controls}>
                   <div className={classes.controlsGroup}>
-                    {item.available ? (
+                    {canAdjustQuantity ? (
                       <>
                         <ActionIcon
                           variant="default"
@@ -247,12 +276,28 @@ export function BuyerCartView() {
                           variant="default"
                           size={44}
                           aria-label={`Увеличить количество: ${productTitle}`}
-                          disabled={controlsDisabled}
+                          disabled={
+                            controlsDisabled ||
+                            (item.availableStock !== null && item.quantity >= item.availableStock)
+                          }
                           onClick={() => handleQuantityChange(item, item.quantity + 1)}
                         >
                           +
                         </ActionIcon>
                       </>
+                    ) : null}
+                    {stockShortage && item.availableStock !== null && item.availableStock > 0 ? (
+                      <Button
+                        variant="light"
+                        color="brandBlue"
+                        h={44}
+                        px={10}
+                        disabled={controlsDisabled}
+                        loading={isUpdating}
+                        onClick={() => handleQuantityChange(item, item.availableStock ?? 1)}
+                      >
+                        Оставить {item.availableStock} шт.
+                      </Button>
                     ) : null}
                     <Button
                       variant="subtle"
@@ -267,8 +312,8 @@ export function BuyerCartView() {
                     </Button>
                   </div>
 
-                  {item.available && item.subtotal !== null ? (
-                    <span className={classes.subtotal}>{Formatter.bonuses(item.subtotal)}</span>
+                  {displaySubtotal !== null ? (
+                    <span className={classes.subtotal}>{Formatter.bonuses(displaySubtotal)}</span>
                   ) : null}
                 </div>
               </div>
@@ -314,6 +359,13 @@ export function BuyerCartView() {
                 Пополнить кошелёк
               </Anchor>
             </Group>
+          ) : null}
+
+          {hasStockIssue ? (
+            <Text fz={13} c="red.7">
+              Некоторые товары превышают остаток на складе. Уменьшите количество, чтобы оформить
+              заказ.
+            </Text>
           ) : null}
 
           {lacksBonuses ? (

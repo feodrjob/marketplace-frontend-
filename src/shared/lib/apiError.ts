@@ -54,7 +54,7 @@ export function getErrorMessage(
     }
 
     if (!error.response) {
-      return 'Сервер недоступен. Проверьте подключение или настройки API.';
+      return 'Не удалось связаться с сервером. Попробуйте ещё раз чуть позже.';
     }
     return fallback;
   }

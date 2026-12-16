@@ -21,6 +21,9 @@ function toParams(filters: ProductFilters, size: number): ListCatalogProductsPar
   if (filters.category !== 'all') {
     params['f[category]'] = filters.category;
   }
+  if (filters.sellerId) {
+    params['f[sellerId]'] = filters.sellerId;
+  }
 
   const priceMin = filters.priceMin.trim();
   const priceMax = filters.priceMax.trim();

@@ -9,10 +9,19 @@ interface AddToCartButtonProps {
 }
 
 export function AddToCartButton({ product, fullWidth, className }: AddToCartButtonProps) {
-  const { canBuy, quantity, increment, decrement, isPending } = useAddToCart(product);
+  const { canBuy, quantity, increment, decrement, isPending, atLimit, outOfStock } =
+    useAddToCart(product);
 
   if (!canBuy) {
     return null;
+  }
+
+  if (outOfStock) {
+    return (
+      <Button variant="light" color="gray" radius="sm" h={44} px={12} fz={14} fullWidth disabled>
+        Нет в наличии
+      </Button>
+    );
   }
 
   if (quantity > 0) {
@@ -44,7 +53,7 @@ export function AddToCartButton({ product, fullWidth, className }: AddToCartButt
           size={44}
           radius="sm"
           aria-label={`Увеличить количество: ${product.title}`}
-          disabled={isPending}
+          disabled={isPending || atLimit}
           onClick={increment}
         >
           +
