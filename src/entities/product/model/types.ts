@@ -19,4 +19,5 @@ export interface ProductFilters {
   priceMin: string;
   priceMax: string;
   sort: string;
+  sellerId?: string;
 }

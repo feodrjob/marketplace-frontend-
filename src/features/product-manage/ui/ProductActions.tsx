@@ -1,4 +1,4 @@
-import { Button, Group, Modal, Stack, Text } from '@mantine/core';
+import { Button, Group, Modal, Stack, Text, Tooltip } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import axios from 'axios';
 import { useState } from 'react';
@@ -40,6 +40,7 @@ export function ProductActions({ scope, product }: ProductActionsProps) {
 
   const nextStatus = product.status === 'ACTIVE' ? 'HIDDEN' : 'ACTIVE';
   const toggleLabel = product.status === 'ACTIVE' ? 'Скрыть' : 'Опубликовать';
+  const publishBlocked = product.status === 'HIDDEN' && product.stock <= 0;
 
   const handleToggleStatus = () => {
     statusMutation.mutate(
@@ -56,10 +57,17 @@ export function ProductActions({ scope, product }: ProductActionsProps) {
           });
         },
         onError: (error) => {
+          const conflictMessage =
+            nextStatus === 'ACTIVE'
+              ? 'Для публикации укажите остаток на складе больше 0.'
+              : 'Товар в архиве или его статус уже нельзя изменить.';
+
           notifications.show({
             color: isConflict(error) ? 'yellow' : 'red',
             title: 'Не удалось изменить статус',
-            message: getErrorMessage(error, 'Попробуйте повторить позже'),
+            message: isConflict(error)
+              ? conflictMessage
+              : getErrorMessage(error, 'Попробуйте повторить позже'),
           });
         },
       }
@@ -94,16 +102,26 @@ export function ProductActions({ scope, product }: ProductActionsProps) {
           Редактировать
         </Button>
 
-        <Button
-          variant="default"
-          size="sm"
-          h={44}
-          px="md"
-          loading={statusMutation.isPending}
-          onClick={handleToggleStatus}
-        >
-          {toggleLabel}
-        </Button>
+        {publishBlocked ? (
+          <Tooltip label="Нельзя опубликовать товар без остатка на складе" withArrow>
+            <span style={{ display: 'inline-flex' }}>
+              <Button variant="default" size="sm" h={44} px="md" disabled>
+                {toggleLabel}
+              </Button>
+            </span>
+          </Tooltip>
+        ) : (
+          <Button
+            variant="default"
+            size="sm"
+            h={44}
+            px="md"
+            loading={statusMutation.isPending}
+            onClick={handleToggleStatus}
+          >
+            {toggleLabel}
+          </Button>
+        )}
 
         <Button
           variant="light"

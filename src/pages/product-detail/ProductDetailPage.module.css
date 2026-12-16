@@ -257,6 +257,23 @@
   overflow-wrap: anywhere;
 }
 
+.sellerLink {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.stock {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mantine-color-dimmed);
+}
+
+.stockEmpty {
+  color: var(--mantine-color-red-7);
+}
+
 .description {
   margin-top: 4px;
   font-size: 14px;
