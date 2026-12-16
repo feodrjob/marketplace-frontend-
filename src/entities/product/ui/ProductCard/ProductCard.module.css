@@ -9,9 +9,27 @@
   border-color: var(--mantine-color-gray-4);
 }
 
-.card:focus-visible {
+.imageLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.imageLink:focus-visible,
+.titleLink:focus-visible,
+.seller:focus-visible {
   outline: 2px solid var(--mantine-color-brandBlue-6);
   outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.titleLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.action {
+  margin-top: 10px;
 }
 
 .image {
@@ -60,10 +78,18 @@
 }
 
 .seller {
+  display: inline-block;
+  align-self: flex-start;
   margin-top: 8px;
   color: var(--mantine-color-dimmed);
   font-size: 12px;
+  text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+.seller:hover {
+  color: var(--mantine-color-anchor);
+  text-decoration: underline;
 }
 
 .price {

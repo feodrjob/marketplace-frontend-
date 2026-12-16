@@ -15,55 +15,91 @@ export interface CategoryOption {
   label: string;
 }
 
-/**
- * Превращает дерево категорий из Catalog в плоский список для Select.
- * Значение — categoryId, потому что создание товара принимает именно его.
- */
-export function getCategoryOptions(categories: CategoryResponse[]): CategoryOption[] {
-  const options: CategoryOption[] = [];
-
-  const walk = (items: CategoryResponse[], depth: number) => {
-    for (const item of items) {
-      options.push({
-        value: item.id,
-        label: `${'— '.repeat(depth)}${item.name}`,
-      });
-      if (item.children.length > 0) {
-        walk(item.children, depth + 1);
-      }
-    }
-  };
-
-  walk(categories, 0);
-  return options;
-}
-
-/**
- * Листья дерева категорий. Товары лежат именно в листьях, поэтому фильтр
- * получает существующий slug, а не slug корневой категории.
- */
-export function getCategorySlugOptions(categories: CategoryResponse[]): CategoryOption[] {
-  const options: CategoryOption[] = [];
-
-  const walk = (items: CategoryResponse[], parentLabel: string) => {
-    for (const item of items) {
-      const label = parentLabel ? `${parentLabel} / ${item.name}` : item.name;
-
-      if (item.children.length === 0) {
-        options.push({ value: item.slug, label });
-      } else {
-        walk(item.children, label);
-      }
-    }
-  };
-
-  walk(categories, '');
-  return options;
-}
-
 export interface CategoryGroup {
   group: string;
   items: CategoryOption[];
+}
+
+/** Все slug'и категорий, которые можно передать в фильтр каталога. */
+export function getCategoryFilterSlugs(categories: CategoryResponse[]): string[] {
+  const slugs: string[] = [];
+
+  const walk = (nodes: CategoryResponse[]) => {
+    for (const node of nodes) {
+      slugs.push(node.slug);
+      if (node.children.length > 0) {
+        walk(node.children);
+      }
+    }
+  };
+
+  walk(categories);
+  return slugs;
+}
+
+/** Slug'и листьев категории: товары привязаны только к листьям. */
+export function getCategoryLeafSlugs(category: CategoryResponse): string[] {
+  if (category.children.length === 0) {
+    return [category.slug];
+  }
+
+  return category.children.flatMap((child) => getCategoryLeafSlugs(child));
+}
+
+function findCategoryBySlug(categories: CategoryResponse[], slug: string): CategoryResponse | null {
+  for (const category of categories) {
+    if (category.slug === slug) {
+      return category;
+    }
+
+    const nested = findCategoryBySlug(category.children, slug);
+    if (nested) {
+      return nested;
+    }
+  }
+
+  return null;
+}
+
+function findCategoryById(categories: CategoryResponse[], id: string): CategoryResponse | null {
+  for (const category of categories) {
+    if (category.id === id) {
+      return category;
+    }
+
+    const nested = findCategoryById(category.children, id);
+    if (nested) {
+      return nested;
+    }
+  }
+
+  return null;
+}
+
+function getCategoryLeafIds(category: CategoryResponse): string[] {
+  if (category.children.length === 0) {
+    return [category.id];
+  }
+
+  return category.children.flatMap((child) => getCategoryLeafIds(child));
+}
+
+/** Раскрывает выбранную категорию (корень или лист) в id листьев для фильтра. */
+export function resolveCategoryIdToLeafIds(categories: CategoryResponse[], id: string): string[] {
+  const category = findCategoryById(categories, id);
+  return category ? getCategoryLeafIds(category) : [];
+}
+
+/**
+ * Раскрывает выбранную категорию (корень или лист) в список slug'ов листьев
+ * для API: бэкенд фильтрует товары только по листьям, а корень — это все его листья.
+ */
+export function resolveCategorySlugToLeafSlugs(
+  categories: CategoryResponse[],
+  slug: string
+): string[] {
+  const category = findCategoryBySlug(categories, slug);
+  return category ? getCategoryLeafSlugs(category) : [];
 }
 
 /**
@@ -71,26 +107,32 @@ export interface CategoryGroup {
  * листья внутри — выбираемые значения. Так дерево остаётся читаемым,
  * но фильтр не разрастается на два поля.
  */
-export function getCategorySlugGroups(categories: CategoryResponse[]): CategoryGroup[] {
+function getCategoryGroups(
+  categories: CategoryResponse[],
+  categoryValue: (category: CategoryResponse) => string,
+  includeRootOption: boolean
+): CategoryGroup[] {
   const groups: CategoryGroup[] = [];
 
   for (const root of categories) {
     if (root.children.length === 0) {
       groups.push({
         group: root.name,
-        items: [{ value: root.slug, label: root.name }],
+        items: [{ value: categoryValue(root), label: root.name }],
       });
       continue;
     }
 
-    const items: CategoryOption[] = [];
+    const items: CategoryOption[] = includeRootOption
+      ? [{ value: categoryValue(root), label: `${root.name} (все)` }]
+      : [];
 
     const walk = (nodes: CategoryResponse[], parentLabel: string) => {
       for (const node of nodes) {
         const label = parentLabel ? `${parentLabel} / ${node.name}` : node.name;
 
         if (node.children.length === 0) {
-          items.push({ value: node.slug, label });
+          items.push({ value: categoryValue(node), label });
         } else {
           walk(node.children, label);
         }
@@ -104,4 +146,22 @@ export function getCategorySlugGroups(categories: CategoryResponse[]): CategoryG
   }
 
   return groups;
+}
+
+/**
+ * Группы для фильтра каталога: значение — slug категории.
+ * Корень тоже выбирается и означает «все товары раздела».
+ */
+export function getCategorySlugGroups(categories: CategoryResponse[]): CategoryGroup[] {
+  return getCategoryGroups(categories, (category) => category.slug, true);
+}
+
+/** Группы для формы: значение — id категории, только листья. */
+export function getCategoryIdGroups(categories: CategoryResponse[]): CategoryGroup[] {
+  return getCategoryGroups(categories, (category) => category.id, false);
+}
+
+/** Группы для фильтров товаров: корень тоже выбирается и означает все подкатегории. */
+export function getCategoryIdFilterGroups(categories: CategoryResponse[]): CategoryGroup[] {
+  return getCategoryGroups(categories, (category) => category.id, true);
 }

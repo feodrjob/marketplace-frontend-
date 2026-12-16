@@ -1,8 +1,11 @@
 import type {
+  CategoryResponse,
   ProductImageResponse,
   ProductPageResponse,
   ProductResponse,
 } from '@/shared/api/generated/catalog';
+
+export type Category = CategoryResponse;
 
 export type Product = ProductResponse;
 
@@ -16,4 +19,5 @@ export interface ProductFilters {
   priceMin: string;
   priceMax: string;
   sort: string;
+  sellerId?: string;
 }

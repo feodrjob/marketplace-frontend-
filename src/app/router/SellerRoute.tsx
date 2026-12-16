@@ -23,7 +23,7 @@ export function SellerRoute() {
       <Paper p="lg" radius="sm" withBorder ta="center" maw={520} mx="auto">
         <Stack align="center" gap="sm">
           <Text fz={14} c="dimmed">
-            Добавлять товары могут только продавцы.
+            Раздел доступен только продавцам.
           </Text>
           <Button component={Link} to="/profile" variant="default" size="sm" h={44}>
             Перейти в профиль

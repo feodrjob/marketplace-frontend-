@@ -42,6 +42,11 @@ export interface SaveProductRequest {
   /** @nullable */
   imageIds?: string[] | null;
   /**
+     * Stock quantity; 0 sets status to HIDDEN
+     * @minimum 0
+     */
+  stock: number;
+  /**
      * Required only for admin create; forbidden for seller and updates
      * @nullable
      */
@@ -73,6 +78,7 @@ export interface ManagedProductResponse {
   /** @nullable */
   description: string | null;
   price: number;
+  stock: number;
   categoryId: string;
   categoryName: string;
   categorySlug: string;
@@ -105,6 +111,20 @@ export interface ProblemResponse {
   timestamp: string;
 }
 
+export interface UpdateStockRequest {
+  /**
+     * Exact stock quantity
+     * @minimum 0
+     * @nullable
+     */
+  stock?: number | null;
+  /**
+     * Relative adjustment delta (non-zero)
+     * @nullable
+     */
+  delta?: number | null;
+}
+
 /**
  * @nullable
  */
@@ -129,6 +149,31 @@ export interface ManagedProductPageResponse {
 }
 
 /**
+ * Публичные данные магазина продавца
+ */
+export interface PublicSellerResponse {
+  /** UUID аккаунта продавца */
+  sellerId: string;
+  /** Название магазина */
+  companyName: string;
+  /**
+     * Описание магазина или null
+     * @nullable
+     */
+  description: string | null;
+}
+
+/**
+ * Страница публичных продавцов
+ */
+export interface PublicSellerPageResponse {
+  items: PublicSellerResponse[];
+  page: number;
+  size: number;
+  total: number;
+}
+
+/**
  * Карточка доступного товара
  */
 export interface ProductResponse {
@@ -146,6 +191,11 @@ export interface ProductResponse {
      * @minimum 1
      */
   price: number;
+  /**
+     * Остаток товара на складе
+     * @minimum 0
+     */
+  stock: number;
   /** Идентификатор категории */
   categoryId: string;
   /** Название категории */
@@ -264,6 +314,51 @@ export type ListSellerProductsParams = {
   /** Comma-separated values */
   'f[category]'?: string;
 };
+
+export type ListCatalogSellersParams = {
+  /** Поиск по названию магазина */
+  q?: string;
+  /** @minimum 0 */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  size?: number;
+};
+
+export type ListSellerCatalogProductsParams = {
+  /** Поиск по названию и описанию */
+  q?: string;
+  /** Диапазон цен min,max */
+  'f[price]'?: string;
+  /** Slug категорий через запятую */
+  'f[category]'?: string;
+  /** UUID категорий через запятую */
+  'f[categoryId]'?: string;
+  /** Исключить категории по slug */
+  'f[category]!'?: string;
+  /** Исключить категории по UUID */
+  'f[categoryId]!'?: string;
+  sort?: ListSellerCatalogProductsSort;
+  /** @minimum 0 */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  size?: number;
+};
+
+export type ListSellerCatalogProductsSort = typeof ListSellerCatalogProductsSort[keyof typeof ListSellerCatalogProductsSort];
+
+
+export const ListSellerCatalogProductsSort = {
+  'price,asc': 'price,asc',
+  'price,desc': 'price,desc',
+  'createdAt,asc': 'createdAt,asc',
+  'createdAt,desc': 'createdAt,desc',
+} as const;
 
 export type ListCatalogProductsParams = {
   /** Поиск по названию и описанию с русской морфологией и опечатками, пустой текст не ограничивает выдачу */
@@ -1133,7 +1228,149 @@ export const useCreateSellerProduct = <TError = ProblemResponse,
     }
 
 /**
- * @summary Switch ACTIVE and HIDDEN; ARCHIVED is terminal; same status is idempotent
+ * Pass either stock (>= 0) or non-zero delta. Setting stock to 0 switches ACTIVE to HIDDEN; replenishing from 0 switches HIDDEN back to ACTIVE.
+ * @summary Set exact stock or apply delta adjustment
+ */
+export const updateSellerProductStock = (
+    id: string,
+    updateStockRequest: UpdateStockRequest,
+ options?: SecondParameter<typeof orvalClient>,signal?: AbortSignal
+) => {
+
+
+      return orvalClient<ManagedProductResponse>(
+      {url: `/api/v1/seller/products/${id}/stock`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateStockRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateSellerProductStockMutationKey = () => ['updateSellerProductStock'] as const;
+
+export const getUpdateSellerProductStockMutationOptions = <TError = ProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSellerProductStock>>, TError,UpdateSellerProductStockMutationVariables, TContext>, request?: SecondParameter<typeof orvalClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSellerProductStock>>, TError,UpdateSellerProductStockMutationVariables, TContext> => {
+
+const mutationKey = getUpdateSellerProductStockMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSellerProductStock>>, UpdateSellerProductStockMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSellerProductStock(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSellerProductStockMutationResult = NonNullable<Awaited<ReturnType<typeof updateSellerProductStock>>>
+    export type UpdateSellerProductStockMutationBody = UpdateStockRequest
+    export type UpdateSellerProductStockMutationError = ProblemResponse
+    export type UpdateSellerProductStockMutationVariables = {id: string;data: UpdateStockRequest}
+
+    /**
+ * Pass either stock (>= 0) or non-zero delta. Setting stock to 0 switches ACTIVE to HIDDEN; replenishing from 0 switches HIDDEN back to ACTIVE.
+ * @summary Set exact stock or apply delta adjustment
+ */
+export const useUpdateSellerProductStock = <TError = ProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSellerProductStock>>, TError,UpdateSellerProductStockMutationVariables, TContext>, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateSellerProductStock>>,
+        TError,
+        UpdateSellerProductStockMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateSellerProductStockMutationOptions(options), queryClient);
+    }
+
+/**
+ * Pass either stock (>= 0) or non-zero delta. Setting stock to 0 switches ACTIVE to HIDDEN; replenishing from 0 switches HIDDEN back to ACTIVE.
+ * @summary Set exact stock or apply delta adjustment
+ */
+export const updateAdminProductStock = (
+    id: string,
+    updateStockRequest: UpdateStockRequest,
+ options?: SecondParameter<typeof orvalClient>,signal?: AbortSignal
+) => {
+
+
+      return orvalClient<ManagedProductResponse>(
+      {url: `/api/v1/admin/products/${id}/stock`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateStockRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateAdminProductStockMutationKey = () => ['updateAdminProductStock'] as const;
+
+export const getUpdateAdminProductStockMutationOptions = <TError = ProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProductStock>>, TError,UpdateAdminProductStockMutationVariables, TContext>, request?: SecondParameter<typeof orvalClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminProductStock>>, TError,UpdateAdminProductStockMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminProductStockMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminProductStock>>, UpdateAdminProductStockMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAdminProductStock(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminProductStockMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminProductStock>>>
+    export type UpdateAdminProductStockMutationBody = UpdateStockRequest
+    export type UpdateAdminProductStockMutationError = ProblemResponse
+    export type UpdateAdminProductStockMutationVariables = {id: string;data: UpdateStockRequest}
+
+    /**
+ * Pass either stock (>= 0) or non-zero delta. Setting stock to 0 switches ACTIVE to HIDDEN; replenishing from 0 switches HIDDEN back to ACTIVE.
+ * @summary Set exact stock or apply delta adjustment
+ */
+export const useUpdateAdminProductStock = <TError = ProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProductStock>>, TError,UpdateAdminProductStockMutationVariables, TContext>, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminProductStock>>,
+        TError,
+        UpdateAdminProductStockMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminProductStockMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Switch ACTIVE and HIDDEN; ARCHIVED is terminal; zero stock cannot be ACTIVE; same status is idempotent
  */
 export const updateSellerProductStatus = (
     id: string,
@@ -1187,7 +1424,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateSellerProductStatusMutationError = ProblemResponse
     export type UpdateSellerProductStatusMutationVariables = {id: string;data: StatusRequest}
 
-    /** @summary Switch ACTIVE and HIDDEN; ARCHIVED is terminal; same status is idempotent */
+    /** @summary Switch ACTIVE and HIDDEN; ARCHIVED is terminal; zero stock cannot be ACTIVE; same status is idempotent */
 export const useUpdateSellerProductStatus = <TError = ProblemResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSellerProductStatus>>, TError,UpdateSellerProductStatusMutationVariables, TContext>, request?: SecondParameter<typeof orvalClient>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1200,7 +1437,7 @@ export const useUpdateSellerProductStatus = <TError = ProblemResponse,
     }
 
 /**
- * @summary Switch ACTIVE and HIDDEN; ARCHIVED is terminal; same status is idempotent
+ * @summary Switch ACTIVE and HIDDEN; ARCHIVED is terminal; zero stock cannot be ACTIVE; same status is idempotent
  */
 export const updateAdminProductStatus = (
     id: string,
@@ -1254,7 +1491,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateAdminProductStatusMutationError = ProblemResponse
     export type UpdateAdminProductStatusMutationVariables = {id: string;data: StatusRequest}
 
-    /** @summary Switch ACTIVE and HIDDEN; ARCHIVED is terminal; same status is idempotent */
+    /** @summary Switch ACTIVE and HIDDEN; ARCHIVED is terminal; zero stock cannot be ACTIVE; same status is idempotent */
 export const useUpdateAdminProductStatus = <TError = ProblemResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProductStatus>>, TError,UpdateAdminProductStatusMutationVariables, TContext>, request?: SecondParameter<typeof orvalClient>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1265,6 +1502,333 @@ export const useUpdateAdminProductStatus = <TError = ProblemResponse,
       > => {
       return useMutation(getUpdateAdminProductStatusMutationOptions(options), queryClient);
     }
+
+/**
+ * Возвращает активных продавцов по подстроке companyName без раскрытия email.
+ * @summary Найти публичных продавцов по названию магазина
+ */
+export const listCatalogSellers = (
+    params?: ListCatalogSellersParams,
+ options?: SecondParameter<typeof orvalClient>,signal?: AbortSignal
+) => {
+
+
+      return orvalClient<PublicSellerPageResponse>(
+      {url: `/api/v1/catalog/sellers`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListCatalogSellersQueryKey = (params?: ListCatalogSellersParams,) => {
+    return [
+    `/api/v1/catalog/sellers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCatalogSellersQueryOptions = <TData = Awaited<ReturnType<typeof listCatalogSellers>>, TError = ProblemResponse>(params?: ListCatalogSellersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCatalogSellers>>, TError, TData>>, request?: SecondParameter<typeof orvalClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCatalogSellersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCatalogSellers>>> = ({ signal }) => listCatalogSellers(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCatalogSellers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCatalogSellersQueryResult = NonNullable<Awaited<ReturnType<typeof listCatalogSellers>>>
+export type ListCatalogSellersQueryError = ProblemResponse
+
+
+/**
+ * Возвращает активных продавцов по подстроке companyName без раскрытия email.
+ * @summary Найти публичных продавцов по названию магазина
+ */
+export function useListCatalogSellers<TData = Awaited<ReturnType<typeof listCatalogSellers>>, TError = ProblemResponse>(
+ params: undefined |  ListCatalogSellersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCatalogSellers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCatalogSellers>>,
+          TError,
+          Awaited<ReturnType<typeof listCatalogSellers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Возвращает активных продавцов по подстроке companyName без раскрытия email.
+ * @summary Найти публичных продавцов по названию магазина
+ */
+export function useListCatalogSellers<TData = Awaited<ReturnType<typeof listCatalogSellers>>, TError = ProblemResponse>(
+ params?: ListCatalogSellersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCatalogSellers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCatalogSellers>>,
+          TError,
+          Awaited<ReturnType<typeof listCatalogSellers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Возвращает активных продавцов по подстроке companyName без раскрытия email.
+ * @summary Найти публичных продавцов по названию магазина
+ */
+export function useListCatalogSellers<TData = Awaited<ReturnType<typeof listCatalogSellers>>, TError = ProblemResponse>(
+ params?: ListCatalogSellersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCatalogSellers>>, TError, TData>>, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Возвращает активных продавцов по подстроке companyName без раскрытия email.
+ * @summary Найти публичных продавцов по названию магазина
+ */
+export function useListCatalogSellers<TData = Awaited<ReturnType<typeof listCatalogSellers>>, TError = ProblemResponse>(
+ params?: ListCatalogSellersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCatalogSellers>>, TError, TData>>, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCatalogSellersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * Возвращает название и описание магазина продавца по sellerId.
+ * @summary Получить публичные данные магазина продавца
+ */
+export const getCatalogSeller = (
+    sellerId: string,
+ options?: SecondParameter<typeof orvalClient>,signal?: AbortSignal
+) => {
+
+
+      return orvalClient<PublicSellerResponse>(
+      {url: `/api/v1/catalog/sellers/${sellerId}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetCatalogSellerQueryKey = (sellerId: string,) => {
+    return [
+    `/api/v1/catalog/sellers/${sellerId}`
+    ] as const;
+    }
+
+
+export const getGetCatalogSellerQueryOptions = <TData = Awaited<ReturnType<typeof getCatalogSeller>>, TError = ProblemResponse>(sellerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalogSeller>>, TError, TData>>, request?: SecondParameter<typeof orvalClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCatalogSellerQueryKey(sellerId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCatalogSeller>>> = ({ signal }) => getCatalogSeller(sellerId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: sellerId !== null && sellerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCatalogSeller>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCatalogSellerQueryResult = NonNullable<Awaited<ReturnType<typeof getCatalogSeller>>>
+export type GetCatalogSellerQueryError = ProblemResponse
+
+
+/**
+ * Возвращает название и описание магазина продавца по sellerId.
+ * @summary Получить публичные данные магазина продавца
+ */
+export function useGetCatalogSeller<TData = Awaited<ReturnType<typeof getCatalogSeller>>, TError = ProblemResponse>(
+ sellerId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalogSeller>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCatalogSeller>>,
+          TError,
+          Awaited<ReturnType<typeof getCatalogSeller>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Возвращает название и описание магазина продавца по sellerId.
+ * @summary Получить публичные данные магазина продавца
+ */
+export function useGetCatalogSeller<TData = Awaited<ReturnType<typeof getCatalogSeller>>, TError = ProblemResponse>(
+ sellerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalogSeller>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCatalogSeller>>,
+          TError,
+          Awaited<ReturnType<typeof getCatalogSeller>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Возвращает название и описание магазина продавца по sellerId.
+ * @summary Получить публичные данные магазина продавца
+ */
+export function useGetCatalogSeller<TData = Awaited<ReturnType<typeof getCatalogSeller>>, TError = ProblemResponse>(
+ sellerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalogSeller>>, TError, TData>>, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Возвращает название и описание магазина продавца по sellerId.
+ * @summary Получить публичные данные магазина продавца
+ */
+export function useGetCatalogSeller<TData = Awaited<ReturnType<typeof getCatalogSeller>>, TError = ProblemResponse>(
+ sellerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalogSeller>>, TError, TData>>, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCatalogSellerQueryOptions(sellerId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * Возвращает ACTIVE товары указанного продавца в активной ветке категорий с поддержкой поиска, фильтров по цене/категориям и сортировки.
+ * @summary Получить товары конкретного продавца с фильтрацией и сортировкой
+ */
+export const listSellerCatalogProducts = (
+    sellerId: string,
+    params?: ListSellerCatalogProductsParams,
+ options?: SecondParameter<typeof orvalClient>,signal?: AbortSignal
+) => {
+
+
+      return orvalClient<ProductPageResponse>(
+      {url: `/api/v1/catalog/sellers/${sellerId}/products`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListSellerCatalogProductsQueryKey = (sellerId: string,
+    params?: ListSellerCatalogProductsParams,) => {
+    return [
+    `/api/v1/catalog/sellers/${sellerId}/products`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSellerCatalogProductsQueryOptions = <TData = Awaited<ReturnType<typeof listSellerCatalogProducts>>, TError = ProblemResponse>(sellerId: string,
+    params?: ListSellerCatalogProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSellerCatalogProducts>>, TError, TData>>, request?: SecondParameter<typeof orvalClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSellerCatalogProductsQueryKey(sellerId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSellerCatalogProducts>>> = ({ signal }) => listSellerCatalogProducts(sellerId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: sellerId !== null && sellerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSellerCatalogProducts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSellerCatalogProductsQueryResult = NonNullable<Awaited<ReturnType<typeof listSellerCatalogProducts>>>
+export type ListSellerCatalogProductsQueryError = ProblemResponse
+
+
+/**
+ * Возвращает ACTIVE товары указанного продавца в активной ветке категорий с поддержкой поиска, фильтров по цене/категориям и сортировки.
+ * @summary Получить товары конкретного продавца с фильтрацией и сортировкой
+ */
+export function useListSellerCatalogProducts<TData = Awaited<ReturnType<typeof listSellerCatalogProducts>>, TError = ProblemResponse>(
+ sellerId: string,
+    params: undefined |  ListSellerCatalogProductsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSellerCatalogProducts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSellerCatalogProducts>>,
+          TError,
+          Awaited<ReturnType<typeof listSellerCatalogProducts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Возвращает ACTIVE товары указанного продавца в активной ветке категорий с поддержкой поиска, фильтров по цене/категориям и сортировки.
+ * @summary Получить товары конкретного продавца с фильтрацией и сортировкой
+ */
+export function useListSellerCatalogProducts<TData = Awaited<ReturnType<typeof listSellerCatalogProducts>>, TError = ProblemResponse>(
+ sellerId: string,
+    params?: ListSellerCatalogProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSellerCatalogProducts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSellerCatalogProducts>>,
+          TError,
+          Awaited<ReturnType<typeof listSellerCatalogProducts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Возвращает ACTIVE товары указанного продавца в активной ветке категорий с поддержкой поиска, фильтров по цене/категориям и сортировки.
+ * @summary Получить товары конкретного продавца с фильтрацией и сортировкой
+ */
+export function useListSellerCatalogProducts<TData = Awaited<ReturnType<typeof listSellerCatalogProducts>>, TError = ProblemResponse>(
+ sellerId: string,
+    params?: ListSellerCatalogProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSellerCatalogProducts>>, TError, TData>>, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Возвращает ACTIVE товары указанного продавца в активной ветке категорий с поддержкой поиска, фильтров по цене/категориям и сортировки.
+ * @summary Получить товары конкретного продавца с фильтрацией и сортировкой
+ */
+export function useListSellerCatalogProducts<TData = Awaited<ReturnType<typeof listSellerCatalogProducts>>, TError = ProblemResponse>(
+ sellerId: string,
+    params?: ListSellerCatalogProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSellerCatalogProducts>>, TError, TData>>, request?: SecondParameter<typeof orvalClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSellerCatalogProductsQueryOptions(sellerId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 /**
  * Возвращает только ACTIVE товары в активной ветке категорий. Разные фильтры объединяются через AND, значения одного фильтра через OR. Все параметры передаются не более одного раза. Неизвестные параметры отклоняются с 400. Отрицание цены не поддерживается. Для отрицания имя параметра заканчивается на !, например f[sellerId]!. В URL f[sellerId]!=uuid знак = отделяет имя от значения. total считается в Elasticsearch и может включать недоступные товары при устаревшем индексе.

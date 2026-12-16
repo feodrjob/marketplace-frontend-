@@ -13,7 +13,7 @@ import {
   useUpdateManagedProductMutation,
 } from '@/entities/managed-product';
 import { deleteMediaSilently } from '@/entities/media';
-import { getCategoryOptions, useCategoriesQuery } from '@/entities/product';
+import { getCategoryIdGroups, useCategoriesQuery } from '@/entities/product';
 import { ProductImagesField } from '@/features/product-images';
 import { getErrorMessage, getValidationErrors } from '@/shared/lib';
 import { adminProductFormSchema, type ProductFormValues, productFormSchema } from '../model/schema';
@@ -30,20 +30,21 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
   const requireSeller = isAdmin && mode === 'create';
   const listPath = scope === 'seller' ? '/seller/products' : '/admin/products';
 
-  const categoriesQuery = useCategoriesQuery();
+  const categoriesQuery = useCategoriesQuery(true);
   const sellerOptionsQuery = useSellerOptionsQuery(requireSeller);
   const createMutation = useCreateManagedProductMutation(scope);
   const updateMutation = useUpdateManagedProductMutation(scope);
 
   const categoryOptions = useMemo(() => {
-    const options = categoriesQuery.data ? getCategoryOptions(categoriesQuery.data) : [];
+    const groups = categoriesQuery.data ? getCategoryIdGroups(categoriesQuery.data) : [];
+    const leafIds = new Set(groups.flatMap((group) => group.items.map((item) => item.value)));
 
     // При редактировании категория может быть уже недоступна в публичном дереве.
-    if (product && !options.some((option) => option.value === product.categoryId)) {
-      return [{ value: product.categoryId, label: product.categoryName }, ...options];
+    if (product && !leafIds.has(product.categoryId)) {
+      return [{ value: product.categoryId, label: product.categoryName }, ...groups];
     }
 
-    return options;
+    return groups;
   }, [categoriesQuery.data, product]);
 
   const sellerOptions = sellerOptionsQuery.data ?? [];
@@ -53,6 +54,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
       title: product?.title ?? '',
       categoryId: product?.categoryId ?? '',
       price: product ? String(product.price) : '',
+      stock: product ? String(product.stock ?? 0) : '0',
       description: product?.description ?? '',
       sellerId: '',
     },
@@ -110,6 +112,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
       title: values.title.trim(),
       categoryId: values.categoryId,
       price: Number(values.price),
+      stock: Number(values.stock),
       description: values.description.trim() || undefined,
       imageIds,
       ...(requireSeller ? { sellerId: values.sellerId.trim() } : {}),
@@ -118,11 +121,23 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
     const options = {
       onSuccess: (saved: ManagedProduct) => {
         savedRef.current = true;
+        const isHidden = saved.status === 'HIDDEN';
+
         notifications.show({
-          color: 'green',
-          title: mode === 'create' ? 'Товар создан' : 'Изменения сохранены',
-          message:
+          color: isHidden ? 'yellow' : 'green',
+          title:
             mode === 'create'
+              ? isHidden
+                ? 'Товар создан, но скрыт'
+                : 'Товар создан'
+              : isHidden
+                ? 'Изменения сохранены, товар скрыт'
+                : 'Изменения сохранены',
+          message: isHidden
+            ? saved.stock === 0
+              ? `«${saved.title}» сохранён со статусом «Скрыт»: остаток на складе 0 шт. Укажите остаток и опубликуйте товар.`
+              : `«${saved.title}» сохранён со статусом «Скрыт» и не показан в каталоге, пока вы его не опубликуете.`
+            : mode === 'create'
               ? `«${saved.title}» опубликован в каталоге.`
               : `«${saved.title}» обновлён.`,
         });
@@ -194,6 +209,19 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
           }
         />
 
+        <TextInput
+          label="Остаток на складе, шт."
+          required
+          inputMode="numeric"
+          description="Сколько единиц товара доступно для покупки. Покупатели не смогут заказать больше."
+          placeholder="0"
+          key={form.key('stock')}
+          {...form.getInputProps('stock')}
+          onChange={(event) =>
+            form.setFieldValue('stock', event.currentTarget.value.replace(/\D/g, ''))
+          }
+        />
+
         <Textarea
           label="Описание"
           minRows={4}
@@ -222,7 +250,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
               label="ID продавца"
               required
               placeholder="UUID продавца"
-              description="Список продавцов недоступен — укажите идентификатор вручную."
+              description="Не удалось загрузить список продавцов. Укажите ID продавца вручную."
               disabled={sellerOptionsQuery.isLoading}
               key={form.key('sellerId')}
               {...form.getInputProps('sellerId')}

@@ -10,6 +10,12 @@ export const productFormSchema = z.object({
     .regex(/^\d+$/, 'Цена — целое число рублей')
     .refine((value) => Number(value) >= 1, 'Цена должна быть больше 0')
     .refine((value) => Number(value) <= 10_000_000, 'Слишком большая цена'),
+  stock: z
+    .string()
+    .trim()
+    .min(1, 'Укажите остаток на складе')
+    .regex(/^\d+$/, 'Остаток — целое число')
+    .refine((value) => Number(value) <= 1_000_000, 'Слишком большой остаток'),
   description: z.string().trim(),
   sellerId: z.string(),
 });

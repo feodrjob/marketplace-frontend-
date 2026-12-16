@@ -18,6 +18,8 @@ const MANAGED_OPERATION_NAMES: Record<string, string> = {
   'PUT /api/v1/seller/products/{id}': 'updateSellerProduct',
   'DELETE /api/v1/seller/products/{id}': 'deleteSellerProduct',
   'PATCH /api/v1/seller/products/{id}/status': 'updateSellerProductStatus',
+  'PATCH /api/v1/seller/products/{id}/stock': 'updateSellerProductStock',
+  'PATCH /api/v1/admin/products/{id}/stock': 'updateAdminProductStock',
   'GET /api/v1/admin/sellers': 'searchAdminSellers',
 };
 
@@ -34,6 +36,8 @@ const MANAGED_OPERATION_IDS: Record<string, string> = {
   update_1: 'updateSellerProduct',
   delete_1: 'deleteSellerProduct',
   status_1: 'updateAdminProductStatus',
+  stock: 'updateSellerProductStock',
+  stock_1: 'updateAdminProductStock',
   search: 'searchAdminSellers',
 };
 
@@ -93,6 +97,23 @@ export default defineConfig({
     },
     output: {
       target: './src/shared/api/generated/media.ts',
+      client: 'react-query',
+      httpClient: 'axios',
+      mode: 'single',
+      override: {
+        mutator: {
+          path: './src/shared/api/orvalClient.ts',
+          name: 'orvalClient',
+        },
+      },
+    },
+  },
+  commerce: {
+    input: {
+      target: './openapi/commerce.yaml',
+    },
+    output: {
+      target: './src/shared/api/generated/commerce.ts',
       client: 'react-query',
       httpClient: 'axios',
       mode: 'single',

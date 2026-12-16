@@ -232,6 +232,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.buyAction {
+  margin-top: 12px;
+  display: flex;
+  max-width: 260px;
+}
+
+@media (max-width: 767px) {
+  .buyAction {
+    max-width: none;
+  }
+}
+
 .metaLabel {
   color: var(--mantine-color-dimmed);
   font-size: 12px;
@@ -243,6 +255,23 @@
   margin-top: 2px;
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+
+.sellerLink {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.stock {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mantine-color-dimmed);
+}
+
+.stockEmpty {
+  color: var(--mantine-color-red-7);
 }
 
 .description {

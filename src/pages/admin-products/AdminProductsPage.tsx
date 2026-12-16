@@ -1,7 +1,11 @@
 import { Button, Stack } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { useManagedProductsQuery, useSellerOptionsQuery } from '@/entities/managed-product';
-import { getCategoryOptions, useCategoriesQuery } from '@/entities/product';
+import {
+  getCategoryIdFilterGroups,
+  resolveCategoryIdToLeafIds,
+  useCategoriesQuery,
+} from '@/entities/product';
 import {
   ManagedPageHeader,
   ManagedProductsList,
@@ -13,19 +17,25 @@ import {
 export function AdminProductsPage() {
   const { state, applyFilters, reset: resetFilters, setPage } = useManagedListQuery(true);
 
-  const categoriesQuery = useCategoriesQuery();
+  const categoriesQuery = useCategoriesQuery(true);
   const sellersQuery = useSellerOptionsQuery(true);
+  const categoryIdFilter =
+    state.categoryId && categoriesQuery.data
+      ? resolveCategoryIdToLeafIds(categoriesQuery.data, state.categoryId).join(',')
+      : state.categoryId;
   const productsQuery = useManagedProductsQuery(
     'admin',
     {
       status: state.status,
-      categoryId: state.categoryId,
+      categoryId: categoryIdFilter,
       sellerId: state.sellerId,
     },
     state.page
   );
 
-  const categoryOptions = categoriesQuery.data ? getCategoryOptions(categoriesQuery.data) : [];
+  const categoryOptions = categoriesQuery.data
+    ? getCategoryIdFilterGroups(categoriesQuery.data)
+    : [];
   const sellers = sellersQuery.data ?? [];
   const isFiltered = state.status !== 'ALL' || Boolean(state.categoryId) || Boolean(state.sellerId);
 
@@ -35,7 +45,7 @@ export function AdminProductsPage() {
         backTo="/profile"
         backLabel="← Профиль"
         title="Модерация товаров"
-        subtitle="Все товары продавцов маркетплейса"
+        subtitle="Товары всех продавцов"
         action={
           <Button component={Link} to="/admin/products/new" color="brandBlue" h={44}>
             Добавить товар

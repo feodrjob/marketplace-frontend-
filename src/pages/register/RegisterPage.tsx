@@ -10,20 +10,32 @@ import {
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { type RegisterBuyerFormValues, registerBuyerSchema } from '@/entities/user/model/schemas';
 import { useRegisterBuyerMutation } from '@/features/auth-by-email';
 import {
   getErrorMessage,
+  getSafeRedirect,
   getValidationErrors,
   normalizePhoneNumber,
   PHONE_MAX_LENGTH,
 } from '@/shared/lib';
 import { AuthCardLayout } from '@/shared/ui';
 
+interface LocationState {
+  from?: {
+    pathname?: string;
+  };
+}
+
 export function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const registerMutation = useRegisterBuyerMutation();
+  const from = getSafeRedirect(
+    (location.state as LocationState | null)?.from?.pathname,
+    '/profile'
+  );
 
   const form = useForm<RegisterBuyerFormValues>({
     mode: 'uncontrolled',
@@ -50,7 +62,7 @@ export function RegisterPage() {
       },
       {
         onSuccess: () => {
-          navigate('/profile', { replace: true });
+          navigate(from, { replace: true });
         },
         onError: (error) => {
           const details = getValidationErrors(error);
@@ -70,7 +82,7 @@ export function RegisterPage() {
   return (
     <AuthCardLayout
       title="Регистрация покупателя"
-      subtitle="Создайте аккаунт покупателя и делайте покупки на маркетплейсе"
+      subtitle="Создайте аккаунт для покупок"
       footer={
         <Text fz={13} c="dimmed" ta="center" mt="md">
           Уже есть аккаунт?{' '}

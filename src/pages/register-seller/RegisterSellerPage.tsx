@@ -66,7 +66,7 @@ export function RegisterSellerPage() {
   return (
     <AuthCardLayout
       title="Регистрация продавца"
-      subtitle="Создайте профиль продавца и публикуйте товары в каталоге"
+      subtitle="Откройте магазин на Т-Маркете"
       footer={
         <Text fz={13} c="dimmed" ta="center" mt="md">
           Уже есть аккаунт?{' '}

@@ -14,6 +14,7 @@ import {
 import { type TouchEvent, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ProductImage, useProductQuery } from '@/entities/product';
+import { AddToCartButton } from '@/features/add-to-cart';
 import { Formatter, getErrorMessage } from '@/shared/lib';
 import classes from './ProductDetailPage.module.css';
 
@@ -184,11 +185,26 @@ export function ProductDetailPage() {
             {product.title}
           </Title>
           <Text className={classes.price}>{Formatter.price(product.price)}</Text>
+          <Text className={`${classes.stock} ${product.stock <= 0 ? classes.stockEmpty : ''}`}>
+            {product.stock > 0
+              ? `В наличии: ${Formatter.number(product.stock)} шт.`
+              : 'Нет в наличии'}
+          </Text>
+
+          <div className={classes.buyAction}>
+            <AddToCartButton product={product} fullWidth />
+          </div>
 
           <Divider my="md" />
 
           <Text className={classes.metaLabel}>Продавец</Text>
-          <Text className={classes.metaValue}>{sellerName}</Text>
+          <Anchor
+            component={Link}
+            to={`/sellers/${product.sellerId}`}
+            className={classes.sellerLink}
+          >
+            {sellerName}
+          </Anchor>
 
           <Divider my="md" />
 

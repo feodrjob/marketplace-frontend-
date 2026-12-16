@@ -11,7 +11,13 @@ export function ProductStatusBadge({ status }: { status: ManagedProductStatus })
   const meta = STATUS_META[status];
 
   return (
-    <Badge color={meta.color} variant="light" size="sm">
+    <Badge
+      color={meta.color}
+      variant="light"
+      size="sm"
+      styles={{ label: { overflow: 'visible', textOverflow: 'clip', whiteSpace: 'nowrap' } }}
+      style={{ flexShrink: 0 }}
+    >
       {meta.label}
     </Badge>
   );

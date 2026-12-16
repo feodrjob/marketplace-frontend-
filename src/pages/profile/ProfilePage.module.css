@@ -3,3 +3,8 @@
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+
+.balance {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

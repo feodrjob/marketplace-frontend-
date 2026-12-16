@@ -6,4 +6,5 @@ export {
   setAccessToken,
   silentRefresh,
 } from './client';
+export { invalidateCommerceQueries } from './commerce';
 export { queryClient } from './queryClient';

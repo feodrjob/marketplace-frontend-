@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PRODUCT_QUERY_KEYS } from '@/entities/product';
+import { getListCatalogProductsQueryKey } from '@/shared/api/generated/catalog';
 import { managedProductApi } from '../api/managedProductApi';
 import type {
   ManagedProduct,
@@ -19,13 +19,36 @@ interface UpdateStatusVariables {
   status: Extract<ManagedProductStatus, 'ACTIVE' | 'HIDDEN'>;
 }
 
+interface UpdateStockVariables {
+  id: string;
+  stock: number;
+}
+
 function useInvalidateManagedProducts() {
   const queryClient = useQueryClient();
 
-  return () => {
-    queryClient.invalidateQueries({ queryKey: MANAGED_PRODUCT_QUERY_KEYS.all });
-    // Скрытие, публикация и удаление меняют публичную витрину.
-    queryClient.invalidateQueries({ queryKey: PRODUCT_QUERY_KEYS.all });
+  return async () => {
+    // Orval хранит список и детальную под разными URL-ключами:
+    // '/api/v1/catalog/products' и '/api/v1/catalog/products/{id}'.
+    const catalogProductsKey = getListCatalogProductsQueryKey()[0];
+    const catalogProductDetailPrefix = `${catalogProductsKey}/`;
+
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: MANAGED_PRODUCT_QUERY_KEYS.all,
+        refetchType: 'all',
+      }),
+      queryClient.invalidateQueries({
+        predicate: (query) => {
+          const key = query.queryKey[0];
+          return (
+            typeof key === 'string' &&
+            (key === catalogProductsKey || key.startsWith(catalogProductDetailPrefix))
+          );
+        },
+        refetchType: 'all',
+      }),
+    ]);
   };
 }
 
@@ -54,6 +77,16 @@ export function useUpdateManagedProductStatusMutation(scope: ManagedScope) {
     mutationFn: ({ id, status }) => managedProductApi.updateStatus(scope, id, status),
     // 409 означает, что сервер уже перевёл товар в архив: список тоже надо обновить.
     onSettled: invalidate,
+  });
+}
+
+export function useUpdateManagedProductStockMutation(scope: ManagedScope) {
+  const invalidate = useInvalidateManagedProducts();
+
+  return useMutation<ManagedProduct, unknown, UpdateStockVariables>({
+    mutationFn: ({ id, stock }) => managedProductApi.updateStock(scope, id, stock),
+    onSuccess: invalidate,
+    onError: invalidate,
   });
 }
 
