@@ -11,7 +11,7 @@
 
 .thumb {
   aspect-ratio: 1;
-  background: var(--mantine-color-gray-1);
+  background: var(--mantine-color-default-hover);
   display: flex;
   align-items: center;
   justify-content: center;

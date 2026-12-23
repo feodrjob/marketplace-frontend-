@@ -49,8 +49,8 @@
   align-items: center;
   justify-content: center;
   aspect-ratio: 4 / 3;
-  background: var(--mantine-color-gray-1);
-  border-bottom: 1px solid var(--mantine-color-gray-2);
+  background: var(--mantine-color-default-hover);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 .imageLabel {

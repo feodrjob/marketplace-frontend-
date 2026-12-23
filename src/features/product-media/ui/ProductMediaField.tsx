@@ -74,19 +74,20 @@ function MediaCard({
   onRemove,
   onMove,
 }: MediaCardProps) {
-  const query = useMediaQuery(mediaId, !meta);
-  const resolvedMeta: ProductMediaPreviewMeta | undefined =
-    meta ??
-    (query.data
-      ? {
-          kind: query.data.kind,
-          contentType: query.data.contentType,
-          publicUrl: query.data.publicUrl,
-          posterUrl: query.data.posterUrl,
-          variants: query.data.variants,
-        }
-      : undefined);
-  const isLoading = !meta && query.isLoading;
+  const metaUrl = meta ? previewUrl(meta) : null;
+  const needsQuery = !meta || (meta.kind === 'IMAGE' && !metaUrl);
+  const query = useMediaQuery(mediaId, needsQuery);
+  const useQueryMeta = Boolean(query.data) && needsQuery;
+  const resolvedMeta: ProductMediaPreviewMeta | undefined = useQueryMeta
+    ? {
+        kind: query.data?.kind ?? 'IMAGE',
+        contentType: query.data?.contentType,
+        publicUrl: query.data?.publicUrl ?? null,
+        posterUrl: query.data?.posterUrl ?? null,
+        variants: query.data?.variants ?? null,
+      }
+    : meta;
+  const isLoading = needsQuery && query.isLoading;
   const kind = resolvedMeta?.kind ?? 'IMAGE';
   const url = resolvedMeta ? previewUrl(resolvedMeta) : null;
   const videoUrl = resolvedMeta?.publicUrl ?? resolvedMeta?.variants?.original ?? null;

@@ -1,10 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { normalizeProductPage } from '@/entities/product/model/normalize';
 import {
   getListFavoriteIdsQueryKey,
   getListFavoritesQueryKey,
   type ListFavoritesParams,
   listFavoriteIds,
   listFavorites,
+  type ProductPageResponse,
 } from '@/shared/api/generated/catalog';
 
 export function useFavoriteIdsQuery(enabled = true) {
@@ -24,9 +26,10 @@ export function useFavoriteIdsQuery(enabled = true) {
 export function useFavoritesQuery(page: number, size: number, enabled = true) {
   const params: ListFavoritesParams = { page, size };
 
-  return useQuery({
+  return useQuery<ProductPageResponse>({
     queryKey: getListFavoritesQueryKey(params),
-    queryFn: ({ signal }) => listFavorites(params, undefined, signal),
+    queryFn: async ({ signal }) =>
+      normalizeProductPage(await listFavorites(params, undefined, signal)),
     enabled,
     placeholderData: keepPreviousData,
     retry: false,

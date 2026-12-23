@@ -4,6 +4,7 @@ import {
   type ListCatalogProductsParams,
   listCatalogProducts,
 } from '@/shared/api/generated/catalog';
+import { normalizeProductPage } from './normalize';
 import type { ProductListResponse } from './types';
 
 export function useCategoryProductsQuery(leafSlugs: string[], size: number) {
@@ -14,7 +15,8 @@ export function useCategoryProductsQuery(leafSlugs: string[], size: number) {
 
   return useQuery<ProductListResponse>({
     queryKey: getListCatalogProductsQueryKey(params),
-    queryFn: ({ signal }) => listCatalogProducts(params, undefined, signal),
+    queryFn: async ({ signal }) =>
+      normalizeProductPage(await listCatalogProducts(params, undefined, signal)),
     enabled: leafSlugs.length > 0,
   });
 }

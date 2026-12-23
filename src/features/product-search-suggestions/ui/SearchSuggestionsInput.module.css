@@ -11,7 +11,7 @@
   flex: 0 0 auto;
   border-radius: var(--mantine-radius-sm);
   object-fit: cover;
-  background: var(--mantine-color-gray-1);
+  background: var(--mantine-color-default-hover);
 }
 
 .thumbFallback {
@@ -19,7 +19,7 @@
   height: 36px;
   flex: 0 0 auto;
   border-radius: var(--mantine-radius-sm);
-  background: var(--mantine-color-gray-1);
+  background: var(--mantine-color-default-hover);
   color: var(--mantine-color-dimmed);
   display: flex;
   align-items: center;

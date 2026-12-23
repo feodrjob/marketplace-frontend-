@@ -5,6 +5,7 @@ import {
   type ListCatalogProductsSort,
   listCatalogProducts,
 } from '@/shared/api/generated/catalog';
+import { normalizeProductPage } from './normalize';
 import type { ProductFilters, ProductListResponse } from './types';
 
 const PAGE_SIZE = 20;
@@ -40,8 +41,10 @@ export function useProductsQuery(filters: ProductFilters, enabled = true) {
 
   return useInfiniteQuery({
     queryKey: getListCatalogProductsQueryKey(params),
-    queryFn: ({ pageParam, signal }) =>
-      listCatalogProducts({ ...params, page: pageParam }, undefined, signal),
+    queryFn: async ({ pageParam, signal }) =>
+      normalizeProductPage(
+        await listCatalogProducts({ ...params, page: pageParam }, undefined, signal)
+      ),
     initialPageParam: 0,
     getNextPageParam: (lastPage: ProductListResponse) => {
       const loaded = (lastPage.page + 1) * lastPage.size;

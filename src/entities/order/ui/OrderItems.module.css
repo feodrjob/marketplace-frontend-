@@ -10,8 +10,8 @@
   height: 72px;
   border-radius: 4px;
   overflow: hidden;
-  background: var(--mantine-color-gray-1);
-  border: 1px solid var(--mantine-color-gray-2);
+  background: var(--mantine-color-default-hover);
+  border: 1px solid var(--mantine-color-default-border);
   display: flex;
   align-items: center;
   justify-content: center;

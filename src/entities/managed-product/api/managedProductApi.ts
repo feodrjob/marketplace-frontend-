@@ -1,3 +1,4 @@
+import { normalizeProduct } from '@/entities/product/model/normalize';
 import {
   blockProduct,
   createAdminProduct,
@@ -63,6 +64,21 @@ function buildListParams(
   return params;
 }
 
+function normalizeManagedProduct(product: ManagedProduct): ManagedProduct {
+  const normalized = normalizeProduct(product);
+  return {
+    ...normalized,
+    favoritesCount: (normalized as { favoritesCount?: number }).favoritesCount ?? 0,
+  };
+}
+
+function normalizeManagedPage(page: ManagedProductPage): ManagedProductPage {
+  return {
+    ...page,
+    items: page.items.map(normalizeManagedProduct),
+  };
+}
+
 /**
  * Тонкая обёртка над Orval-клиентом: выбирает seller/admin endpoint по scope,
  * чтобы не размазывать эту развилку по хукам и страницам.
@@ -75,15 +91,18 @@ export const managedProductApi = {
     size = PAGE_SIZE
   ): Promise<ManagedProductPage> => {
     const params = buildListParams(filters, page, size);
-    return scope === 'admin' ? listAdminProducts(params) : listSellerProducts(params);
+    const result = scope === 'admin' ? listAdminProducts(params) : listSellerProducts(params);
+    return normalizeManagedPage(await result);
   },
 
   get: async (scope: ManagedScope, id: string): Promise<ManagedProduct> => {
-    return scope === 'admin' ? getAdminProduct(id) : getSellerProduct(id);
+    const product = scope === 'admin' ? getAdminProduct(id) : getSellerProduct(id);
+    return normalizeManagedProduct(await product);
   },
 
   create: async (scope: ManagedScope, input: SaveManagedProductInput): Promise<ManagedProduct> => {
-    return scope === 'admin' ? createAdminProduct(input) : createSellerProduct(input);
+    const product = scope === 'admin' ? createAdminProduct(input) : createSellerProduct(input);
+    return normalizeManagedProduct(await product);
   },
 
   update: async (
@@ -91,7 +110,9 @@ export const managedProductApi = {
     id: string,
     input: SaveManagedProductInput
   ): Promise<ManagedProduct> => {
-    return scope === 'admin' ? updateAdminProduct(id, input) : updateSellerProduct(id, input);
+    const product =
+      scope === 'admin' ? updateAdminProduct(id, input) : updateSellerProduct(id, input);
+    return normalizeManagedProduct(await product);
   },
 
   updateStatus: async (
@@ -99,15 +120,19 @@ export const managedProductApi = {
     id: string,
     status: Extract<ManagedProductStatus, 'ACTIVE' | 'HIDDEN'>
   ): Promise<ManagedProduct> => {
-    return scope === 'admin'
-      ? updateAdminProductStatus(id, { status })
-      : updateSellerProductStatus(id, { status });
+    const product =
+      scope === 'admin'
+        ? updateAdminProductStatus(id, { status })
+        : updateSellerProductStatus(id, { status });
+    return normalizeManagedProduct(await product);
   },
 
   updateStock: async (scope: ManagedScope, id: string, stock: number): Promise<ManagedProduct> => {
-    return scope === 'admin'
-      ? updateAdminProductStock(id, { stock })
-      : updateSellerProductStock(id, { stock });
+    const product =
+      scope === 'admin'
+        ? updateAdminProductStock(id, { stock })
+        : updateSellerProductStock(id, { stock });
+    return normalizeManagedProduct(await product);
   },
 
   remove: async (scope: ManagedScope, id: string): Promise<void> => {
@@ -115,11 +140,11 @@ export const managedProductApi = {
   },
 
   block: async (id: string, reason: string): Promise<ManagedProduct> => {
-    return blockProduct(id, { reason });
+    return normalizeManagedProduct(await blockProduct(id, { reason }));
   },
 
   unblock: async (id: string): Promise<ManagedProduct> => {
-    return unblockProduct(id);
+    return normalizeManagedProduct(await unblockProduct(id));
   },
 
   /**
