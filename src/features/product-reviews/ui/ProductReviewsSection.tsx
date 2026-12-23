@@ -17,7 +17,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { type ReactNode, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ProductMedia } from '@/entities/product';
+import { ProductMedia, ProductMediaViewer } from '@/entities/product';
 import {
   type ProductReviewSort,
   type Review,
@@ -49,48 +49,74 @@ const STATUS_LABELS: Record<Review['status'], { label: string; color: string }> 
 
 function ReviewCard({ review, actions }: { review: Review; actions?: ReactNode }) {
   const status = STATUS_LABELS[review.status];
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   return (
-    <Paper p="md" radius="sm" withBorder>
-      <Stack gap="xs">
-        <Group justify="space-between" align="flex-start" gap="sm" wrap="wrap">
-          <div>
-            <Text fz={14} fw={600}>
-              {review.authorName ?? 'Покупатель'}
-            </Text>
-            <Text fz={12} c="dimmed">
-              {Formatter.dateTime(review.createdAt)}
-            </Text>
-          </div>
-          <Group gap="xs" align="center">
-            {actions}
-            {review.status !== 'VISIBLE' ? (
-              <Badge color={status.color} variant="light" size="sm">
-                {status.label}
-              </Badge>
-            ) : null}
-            <RatingStars value={review.rating} size={18} />
+    <>
+      <Paper p="md" radius="sm" withBorder>
+        <Stack gap="xs">
+          <Group justify="space-between" align="flex-start" gap="sm" wrap="wrap">
+            <div>
+              <Text fz={14} fw={600}>
+                {review.authorName ?? 'Покупатель'}
+              </Text>
+              <Text fz={12} c="dimmed">
+                {Formatter.dateTime(review.createdAt)}
+              </Text>
+            </div>
+            <Group gap="xs" align="center">
+              {actions}
+              {review.status !== 'VISIBLE' ? (
+                <Badge color={status.color} variant="light" size="sm">
+                  {status.label}
+                </Badge>
+              ) : null}
+              <RatingStars value={review.rating} size={18} />
+            </Group>
           </Group>
-        </Group>
 
-        {review.bodyMarkdown ? <MarkdownText text={review.bodyMarkdown} /> : null}
+          {review.bodyMarkdown ? <MarkdownText text={review.bodyMarkdown} /> : null}
 
-        {review.media.length > 0 ? (
-          <div className={classes.mediaGrid}>
-            {review.media.map((item) => (
-              <div key={item.mediaId} className={classes.mediaItem}>
-                <ProductMedia
-                  item={item}
-                  variant="card"
-                  alt="Вложение к отзыву"
-                  videoControls={item.kind === 'VIDEO'}
-                />
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </Stack>
-    </Paper>
+          {review.media.length > 0 ? (
+            <div className={classes.mediaGrid}>
+              {review.media.map((item, index) => (
+                <button
+                  key={item.mediaId}
+                  type="button"
+                  className={classes.mediaItem}
+                  aria-label={
+                    item.kind === 'VIDEO'
+                      ? `Открыть видео ${index + 1} на весь экран`
+                      : `Открыть фото ${index + 1} на весь экран`
+                  }
+                  onClick={() => setViewerIndex(index)}
+                >
+                  <ProductMedia
+                    item={item}
+                    variant="card"
+                    alt="Вложение к отзыву"
+                    videoControls={false}
+                  />
+                  {item.kind === 'VIDEO' ? (
+                    <span className={classes.playBadge} aria-hidden="true">
+                      ▶
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </Stack>
+      </Paper>
+
+      <ProductMediaViewer
+        opened={viewerIndex !== null}
+        items={review.media}
+        startIndex={viewerIndex ?? 0}
+        onClose={() => setViewerIndex(null)}
+        title="Вложения к отзыву"
+      />
+    </>
   );
 }
 

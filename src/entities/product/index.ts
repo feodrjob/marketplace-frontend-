@@ -26,3 +26,4 @@ export { useProductsQuery } from './model/useProductsQuery';
 export { ProductCard } from './ui/ProductCard';
 export { ProductImage } from './ui/ProductImage';
 export { ProductMedia, type ProductMediaVariant } from './ui/ProductMedia';
+export { ProductMediaViewer } from './ui/ProductMediaViewer';

@@ -23,6 +23,7 @@ import {
   useRejectModerationMutation,
   useResubmitProductModerationMutation,
 } from '@/entities/moderation';
+import { ProductManagementPanel } from '@/features/product-manage';
 import { Formatter, getErrorMessage } from '@/shared/lib';
 import { ModerationSnapshot } from './ModerationSnapshot';
 import classes from './ModerationThread.module.css';
@@ -222,6 +223,15 @@ export function ModerationThread({ detail, scope }: ModerationThreadProps) {
           ) : null}
         </Stack>
       </Paper>
+
+      {scope === 'admin' && detail.entityType === 'PRODUCT' ? (
+        <ProductManagementPanel
+          scope="admin"
+          productId={detail.entityId}
+          title="Карточка товара: редактирование и действия"
+          editReturnTo={`/admin/moderation/${detail.id}`}
+        />
+      ) : null}
 
       {detail.entitySnapshot ? (
         <Stack gap="xs">

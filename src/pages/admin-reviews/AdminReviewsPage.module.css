@@ -6,11 +6,32 @@
 }
 
 .mediaItem {
+  position: relative;
   aspect-ratio: 1;
+  width: 100%;
+  padding: 0;
   overflow: hidden;
   border-radius: var(--mantine-radius-sm);
   border: 1px solid var(--mantine-color-default-border);
   background: var(--mantine-color-default-hover);
+  cursor: zoom-in;
+}
+
+.mediaItem:focus-visible {
+  outline: 2px solid var(--mantine-color-brandBlue-6);
+  outline-offset: 2px;
+}
+
+.playBadge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.32);
+  color: #fff;
+  font-size: 22px;
+  pointer-events: none;
 }
 
 .mediaItem img,

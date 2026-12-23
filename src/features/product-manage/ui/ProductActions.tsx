@@ -17,13 +17,14 @@ import { getErrorMessage } from '@/shared/lib';
 interface ProductActionsProps {
   scope: ManagedScope;
   product: ManagedProduct;
+  editReturnTo?: string;
 }
 
 function isConflict(error: unknown): boolean {
   return axios.isAxiosError(error) && error.response?.status === 409;
 }
 
-export function ProductActions({ scope, product }: ProductActionsProps) {
+export function ProductActions({ scope, product, editReturnTo }: ProductActionsProps) {
   const [deleteOpened, setDeleteOpened] = useState(false);
   const [blockOpened, setBlockOpened] = useState(false);
   const [blockReason, setBlockReason] = useState('');
@@ -186,7 +187,15 @@ export function ProductActions({ scope, product }: ProductActionsProps) {
     <>
       <Group gap="sm" wrap="wrap">
         {canEdit ? (
-          <Button component={Link} to={editPath} variant="default" size="sm" h={44} px="md">
+          <Button
+            component={Link}
+            to={editPath}
+            state={editReturnTo ? { returnTo: editReturnTo } : undefined}
+            variant="default"
+            size="sm"
+            h={44}
+            px="md"
+          >
             Редактировать
           </Button>
         ) : null}

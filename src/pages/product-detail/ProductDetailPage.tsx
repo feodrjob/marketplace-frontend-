@@ -1,21 +1,12 @@
-import {
-  ActionIcon,
-  Anchor,
-  Button,
-  Divider,
-  Group,
-  Modal,
-  Paper,
-  Skeleton,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core';
-import { type TouchEvent, useMemo, useRef, useState } from 'react';
+import { Anchor, Button, Divider, Group, Paper, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ProductMedia, useProductQuery } from '@/entities/product';
+import type { ManagedScope } from '@/entities/managed-product';
+import { ProductMedia, ProductMediaViewer, useProductQuery } from '@/entities/product';
+import { useAuth } from '@/entities/user';
 import { AddToCartButton } from '@/features/add-to-cart';
 import { FavoriteButton } from '@/features/favorite-toggle';
+import { ProductManagementPanel } from '@/features/product-manage';
 import { ProductReviewsSection } from '@/features/product-reviews';
 import { ReportButton } from '@/features/report-content';
 import { Formatter, getErrorMessage } from '@/shared/lib';
@@ -25,59 +16,16 @@ export function ProductDetailPage() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, isAdmin, isSeller } = useAuth();
   const { data: product, isLoading, isError, error, refetch, isFetching } = useProductQuery(id);
   const mediaList = useMemo(
     () => [...(product?.media ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
     [product?.media]
   );
   const [activeIndex, setActiveIndex] = useState(0);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const lightboxTouchStart = useRef<{ x: number; y: number } | null>(null);
+  const [viewerOpened, setViewerOpened] = useState(false);
   const safeActiveIndex = activeIndex < mediaList.length ? activeIndex : 0;
   const activeMedia = mediaList[safeActiveIndex];
-
-  const showNextMedia = () => {
-    if (mediaList.length > 1) {
-      setActiveIndex((current) => (current + 1) % mediaList.length);
-    }
-  };
-
-  const showPreviousMedia = () => {
-    if (mediaList.length > 1) {
-      setActiveIndex((current) => (current - 1 + mediaList.length) % mediaList.length);
-    }
-  };
-
-  const handleLightboxTouchStart = (event: TouchEvent<HTMLDivElement>) => {
-    const touch = event.touches[0];
-    if (touch) {
-      lightboxTouchStart.current = { x: touch.clientX, y: touch.clientY };
-    }
-  };
-
-  const handleLightboxTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
-    const start = lightboxTouchStart.current;
-    const touch = event.changedTouches[0];
-    lightboxTouchStart.current = null;
-
-    if (!start || !touch) {
-      return;
-    }
-
-    const deltaX = touch.clientX - start.x;
-    const deltaY = touch.clientY - start.y;
-
-    // Горизонтальный свайп, а не вертикальный скролл/тап.
-    if (Math.abs(deltaX) < 50 || Math.abs(deltaX) <= Math.abs(deltaY)) {
-      return;
-    }
-
-    if (deltaX < 0) {
-      showNextMedia();
-    } else {
-      showPreviousMedia();
-    }
-  };
 
   const fromCatalog = Boolean((location.state as { fromCatalog?: boolean } | null)?.fromCatalog);
 
@@ -139,6 +87,11 @@ export function ProductDetailPage() {
   }
 
   const sellerName = product.companyName ?? 'Магазин';
+  const managementScope: ManagedScope | null = isAdmin
+    ? 'admin'
+    : isSeller && user?.id === product.sellerId
+      ? 'seller'
+      : null;
 
   return (
     <Stack gap={20}>
@@ -146,34 +99,31 @@ export function ProductDetailPage() {
 
       <div className={classes.layout}>
         <div className={classes.gallery}>
-          {activeMedia?.kind === 'VIDEO' ? (
-            <div className={classes.image}>
-              <ProductMedia
-                item={activeMedia}
-                variant="full"
-                alt={product.title}
-                className={classes.imageImg}
-                fallbackClassName={classes.imageLabel}
-                videoControls
-              />
-            </div>
-          ) : (
-            <button
-              type="button"
-              className={`${classes.image} ${classes.imageButton}`}
-              onClick={() => setLightboxOpen(true)}
-              disabled={!activeMedia}
-              aria-label="Открыть медиа на весь экран"
-            >
-              <ProductMedia
-                item={activeMedia}
-                variant="full"
-                alt={product.title}
-                className={classes.imageImg}
-                fallbackClassName={classes.imageLabel}
-              />
-            </button>
-          )}
+          <button
+            type="button"
+            className={`${classes.image} ${classes.imageButton}`}
+            onClick={() => setViewerOpened(true)}
+            disabled={!activeMedia}
+            aria-label={
+              activeMedia?.kind === 'VIDEO'
+                ? 'Открыть видео на весь экран'
+                : 'Открыть фото на весь экран'
+            }
+          >
+            <ProductMedia
+              item={activeMedia}
+              variant="full"
+              alt={product.title}
+              className={classes.imageImg}
+              fallbackClassName={classes.imageLabel}
+              videoControls={false}
+            />
+            {activeMedia?.kind === 'VIDEO' ? (
+              <span className={classes.playBadge} aria-hidden="true">
+                ▶
+              </span>
+            ) : null}
+          </button>
 
           {mediaList.length > 1 ? (
             <div className={classes.thumbs}>
@@ -195,6 +145,7 @@ export function ProductDetailPage() {
                     alt=""
                     className={classes.thumbImg}
                     fallbackClassName={classes.thumbFallback}
+                    videoControls={false}
                   />
                   {item.kind === 'VIDEO' ? (
                     <span className={classes.thumbVideoBadge} aria-hidden="true">
@@ -272,89 +223,26 @@ export function ProductDetailPage() {
         </div>
       </div>
 
+      {managementScope ? (
+        <ProductManagementPanel
+          scope={managementScope}
+          productId={product.id}
+          title="Управление карточкой товара"
+          editReturnTo={`/product/${product.id}`}
+        />
+      ) : null}
+
       <Divider my="md" />
 
       <ProductReviewsSection productId={product.id} />
 
-      <Modal
-        opened={lightboxOpen}
-        onClose={() => setLightboxOpen(false)}
-        fullScreen
-        withCloseButton={false}
-        padding={0}
-        zIndex={1100}
-        aria-label="Просмотр медиа"
-        styles={{
-          content: { background: '#000', overflow: 'hidden' },
-          body: {
-            height: '100dvh',
-            padding: 0,
-            background: '#000',
-            overflow: 'hidden',
-          },
-        }}
-      >
-        <div
-          className={classes.lightbox}
-          onTouchStart={handleLightboxTouchStart}
-          onTouchEnd={handleLightboxTouchEnd}
-          onTouchCancel={() => {
-            lightboxTouchStart.current = null;
-          }}
-        >
-          <ActionIcon
-            className={classes.lightboxClose}
-            variant="filled"
-            color="dark"
-            size={44}
-            aria-label="Закрыть просмотр"
-            onClick={() => setLightboxOpen(false)}
-          >
-            ×
-          </ActionIcon>
-
-          {mediaList.length > 1 ? (
-            <ActionIcon
-              className={`${classes.lightboxNav} ${classes.lightboxPrev}`}
-              variant="filled"
-              color="dark"
-              size={44}
-              aria-label="Предыдущее медиа"
-              onClick={showPreviousMedia}
-            >
-              ‹
-            </ActionIcon>
-          ) : null}
-
-          <ProductMedia
-            item={activeMedia}
-            variant="full"
-            alt={product.title}
-            className={classes.lightboxImage}
-            fallbackClassName={classes.lightboxFallback}
-            videoControls
-          />
-
-          {mediaList.length > 1 ? (
-            <ActionIcon
-              className={`${classes.lightboxNav} ${classes.lightboxNext}`}
-              variant="filled"
-              color="dark"
-              size={44}
-              aria-label="Следующее медиа"
-              onClick={showNextMedia}
-            >
-              ›
-            </ActionIcon>
-          ) : null}
-
-          {mediaList.length > 1 ? (
-            <Text className={classes.lightboxCounter}>
-              {safeActiveIndex + 1} / {mediaList.length}
-            </Text>
-          ) : null}
-        </div>
-      </Modal>
+      <ProductMediaViewer
+        opened={viewerOpened}
+        items={mediaList}
+        startIndex={safeActiveIndex}
+        onClose={() => setViewerOpened(false)}
+        title={product.title}
+      />
     </Stack>
   );
 }

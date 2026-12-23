@@ -49,8 +49,9 @@ export function ProductMedia({
   fallbackClassName,
   videoControls = false,
 }: ProductMediaProps) {
-  const directUrl = item ? resolveUrl(item, variant) : null;
-  const needsFallback = Boolean(item && !directUrl);
+  const declaredKind = item?.kind === 'VIDEO' || item?.kind === 'IMAGE' ? item.kind : null;
+  const directUrl = item && declaredKind ? resolveUrl(item, variant) : null;
+  const needsFallback = Boolean(item && (!directUrl || !declaredKind));
   const mediaQuery = useMediaQuery(item?.mediaId, needsFallback);
 
   if (!item) {
@@ -61,6 +62,7 @@ export function ProductMedia({
     return <Skeleton className={className ?? classes.skeleton} radius={0} />;
   }
 
+  const effectiveKind = declaredKind ?? mediaQuery.data?.kind ?? 'IMAGE';
   const url = directUrl ?? mediaQuery.data?.publicUrl ?? null;
   const poster =
     item.posterUrl ??
@@ -72,12 +74,12 @@ export function ProductMedia({
   if (!url && !poster) {
     return (
       <span className={fallbackClassName ?? classes.fallback}>
-        {item.kind === 'VIDEO' ? 'Видео недоступно' : 'Без фото'}
+        {effectiveKind === 'VIDEO' ? 'Видео недоступно' : 'Без фото'}
       </span>
     );
   }
 
-  if (item.kind === 'VIDEO') {
+  if (effectiveKind === 'VIDEO') {
     if (videoControls) {
       return (
         // biome-ignore lint/a11y/useMediaCaption: пользовательские видео товаров не имеют субтитров

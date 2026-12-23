@@ -12,10 +12,11 @@ import {
 import { useDebouncedValue } from '@mantine/hooks';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ProductMedia } from '@/entities/product';
+import { ProductMedia, ProductMediaViewer } from '@/entities/product';
 import { type AdminReviewFilters, type ReviewState, useAdminReviewsQuery } from '@/entities/review';
 import { AdminReviewActions, ReviewStatusBadge } from '@/features/admin-review-moderation';
 import { RatingStars } from '@/features/product-reviews';
+import type { ProductMediaItem } from '@/shared/api/generated/catalog';
 import { Formatter, getErrorMessage } from '@/shared/lib';
 import { ListPagination, MarkdownText, PageBackLink } from '@/shared/ui';
 import classes from './AdminReviewsPage.module.css';
@@ -35,6 +36,10 @@ export function AdminReviewsPage() {
   const [status, setStatus] = useState<ReviewState | ''>('');
   const [productId, setProductId] = useState('');
   const [authorId, setAuthorId] = useState('');
+  const [viewer, setViewer] = useState<{
+    items: ProductMediaItem[];
+    index: number;
+  } | null>(null);
   const [debouncedProductId] = useDebouncedValue(productId, 400);
   const [debouncedAuthorId] = useDebouncedValue(authorId, 400);
 
@@ -170,15 +175,30 @@ export function AdminReviewsPage() {
 
                   {review.media.length > 0 ? (
                     <div className={classes.mediaGrid}>
-                      {review.media.map((item) => (
-                        <div key={item.mediaId} className={classes.mediaItem}>
+                      {review.media.map((item, index) => (
+                        <button
+                          key={item.mediaId}
+                          type="button"
+                          className={classes.mediaItem}
+                          aria-label={
+                            item.kind === 'VIDEO'
+                              ? `Открыть видео ${index + 1} на весь экран`
+                              : `Открыть фото ${index + 1} на весь экран`
+                          }
+                          onClick={() => setViewer({ items: review.media, index })}
+                        >
                           <ProductMedia
                             item={item}
                             variant="card"
                             alt="Вложение к отзыву"
-                            videoControls={item.kind === 'VIDEO'}
+                            videoControls={false}
                           />
-                        </div>
+                          {item.kind === 'VIDEO' ? (
+                            <span className={classes.playBadge} aria-hidden="true">
+                              ▶
+                            </span>
+                          ) : null}
+                        </button>
                       ))}
                     </div>
                   ) : null}
@@ -195,6 +215,14 @@ export function AdminReviewsPage() {
           />
         </>
       )}
+
+      <ProductMediaViewer
+        opened={viewer !== null}
+        items={viewer?.items ?? []}
+        startIndex={viewer?.index ?? 0}
+        onClose={() => setViewer(null)}
+        title="Вложения к отзыву"
+      />
     </Stack>
   );
 }

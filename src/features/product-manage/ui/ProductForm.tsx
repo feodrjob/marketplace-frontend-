@@ -3,7 +3,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   type ManagedProduct,
   type ManagedScope,
@@ -31,9 +31,12 @@ interface ProductFormProps {
 
 export function ProductForm({ scope, mode, product }: ProductFormProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = (location.state as { returnTo?: string } | null)?.returnTo;
   const isAdmin = scope === 'admin';
   const requireSeller = isAdmin && mode === 'create';
   const listPath = scope === 'seller' ? '/seller/products' : '/admin/products';
+  const successPath = returnTo ?? listPath;
 
   const categoriesQuery = useCategoriesQuery(true);
   const sellerOptionsQuery = useSellerOptionsQuery(requireSeller);
@@ -178,7 +181,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
                     ? `«${saved.title}» опубликован в каталоге.`
                     : `«${saved.title}» обновлён.`,
       });
-      navigate(listPath);
+      navigate(successPath);
     };
 
     const options = {
@@ -200,7 +203,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
                   title: 'Товар отправлен на повторную модерацию',
                   message: `«${saved.title}» снова ожидает проверки модератора.`,
                 });
-                navigate(listPath);
+                navigate(successPath);
               },
               onError: (error) => {
                 notifications.show({
@@ -211,7 +214,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
                     'Попробуйте отправить товар на модерацию из списка товаров.'
                   ),
                 });
-                navigate(listPath);
+                navigate(successPath);
               },
             }
           );
@@ -354,7 +357,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
         />
 
         <Group justify="flex-end" gap="sm">
-          <Button component={Link} to={listPath} variant="default" h={44}>
+          <Button component={Link} to={successPath} variant="default" h={44}>
             Отмена
           </Button>
           <Button type="submit" color="brandBlue" h={44} loading={isPending} disabled={mediaBusy}>
