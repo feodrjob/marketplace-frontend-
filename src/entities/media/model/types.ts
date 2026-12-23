@@ -1,8 +1,19 @@
-import type { MediaResponse } from '@/shared/api/generated/media';
+import type {
+  MediaKind,
+  MediaPurpose,
+  MediaResponse,
+  MediaVariants,
+} from '@/shared/api/generated/media';
 
 export type Media = MediaResponse;
 
-export interface UploadedImage {
+export type UploadPurpose = MediaPurpose;
+
+export interface UploadedMedia {
   mediaId: string;
-  publicUrl: string;
+  kind: MediaKind;
+  contentType: string;
+  publicUrl: string | null;
+  posterUrl?: string | null;
+  variants?: MediaVariants | null;
 }

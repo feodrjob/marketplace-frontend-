@@ -13,6 +13,15 @@ export {
   IMAGE_MAX_SIZE_BYTES,
   isAcceptedImageFile,
 } from './image';
+export {
+  type AcceptedVideoType,
+  formatMegabytes,
+  isAcceptedVideoFile,
+  readVideoDuration,
+  VIDEO_ACCEPTED_TYPES,
+  VIDEO_MAX_DURATION_SECONDS,
+  VIDEO_MAX_SIZE_BYTES,
+} from './media';
 export { getSafeRedirect } from './navigation';
 export { getPaginationMeta, type PaginationMeta } from './pagination';
 export {

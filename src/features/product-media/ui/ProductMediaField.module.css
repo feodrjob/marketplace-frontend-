@@ -31,6 +31,12 @@
   left: 6px;
 }
 
+.videoBadge {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+}
+
 .actions {
   padding: 0 2px;
 }
@@ -46,7 +52,7 @@
   padding: 8px;
   border: 1px dashed var(--mantine-color-gray-4);
   border-radius: var(--mantine-radius-sm);
-  background: #fff;
+  background: var(--mantine-color-body);
   color: var(--mantine-color-dimmed);
   font: inherit;
   cursor: pointer;

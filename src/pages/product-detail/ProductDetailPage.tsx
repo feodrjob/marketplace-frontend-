@@ -13,7 +13,7 @@ import {
 } from '@mantine/core';
 import { type TouchEvent, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ProductImage, useProductQuery } from '@/entities/product';
+import { ProductMedia, useProductQuery } from '@/entities/product';
 import { AddToCartButton } from '@/features/add-to-cart';
 import { Formatter, getErrorMessage } from '@/shared/lib';
 import classes from './ProductDetailPage.module.css';
@@ -23,24 +23,25 @@ export function ProductDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { data: product, isLoading, isError, error, refetch, isFetching } = useProductQuery(id);
-  const images = useMemo(
-    () => [...(product?.images ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
-    [product?.images]
+  const mediaList = useMemo(
+    () => [...(product?.media ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
+    [product?.media]
   );
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const lightboxTouchStart = useRef<{ x: number; y: number } | null>(null);
-  const activeImageId = images[activeIndex]?.mediaId ?? images[0]?.mediaId;
+  const safeActiveIndex = activeIndex < mediaList.length ? activeIndex : 0;
+  const activeMedia = mediaList[safeActiveIndex];
 
-  const showNextImage = () => {
-    if (images.length > 1) {
-      setActiveIndex((current) => (current + 1) % images.length);
+  const showNextMedia = () => {
+    if (mediaList.length > 1) {
+      setActiveIndex((current) => (current + 1) % mediaList.length);
     }
   };
 
-  const showPreviousImage = () => {
-    if (images.length > 1) {
-      setActiveIndex((current) => (current - 1 + images.length) % images.length);
+  const showPreviousMedia = () => {
+    if (mediaList.length > 1) {
+      setActiveIndex((current) => (current - 1 + mediaList.length) % mediaList.length);
     }
   };
 
@@ -69,9 +70,9 @@ export function ProductDetailPage() {
     }
 
     if (deltaX < 0) {
-      showNextImage();
+      showNextMedia();
     } else {
-      showPreviousImage();
+      showPreviousMedia();
     }
   };
 
@@ -142,37 +143,61 @@ export function ProductDetailPage() {
 
       <div className={classes.layout}>
         <div className={classes.gallery}>
-          <button
-            type="button"
-            className={`${classes.image} ${classes.imageButton}`}
-            onClick={() => setLightboxOpen(true)}
-            disabled={!activeImageId}
-            aria-label="Открыть фото на весь экран"
-          >
-            <ProductImage
-              mediaId={activeImageId}
-              alt={product.title}
-              className={classes.imageImg}
-              fallbackClassName={classes.imageLabel}
-            />
-          </button>
+          {activeMedia?.kind === 'VIDEO' ? (
+            <div className={classes.image}>
+              <ProductMedia
+                item={activeMedia}
+                variant="full"
+                alt={product.title}
+                className={classes.imageImg}
+                fallbackClassName={classes.imageLabel}
+                videoControls
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={`${classes.image} ${classes.imageButton}`}
+              onClick={() => setLightboxOpen(true)}
+              disabled={!activeMedia}
+              aria-label="Открыть медиа на весь экран"
+            >
+              <ProductMedia
+                item={activeMedia}
+                variant="full"
+                alt={product.title}
+                className={classes.imageImg}
+                fallbackClassName={classes.imageLabel}
+              />
+            </button>
+          )}
 
-          {images.length > 1 ? (
+          {mediaList.length > 1 ? (
             <div className={classes.thumbs}>
-              {images.map((image, index) => (
+              {mediaList.map((item, index) => (
                 <button
-                  key={image.mediaId}
+                  key={item.mediaId}
                   type="button"
-                  className={`${classes.thumb} ${index === activeIndex ? classes.thumbActive : ''}`}
+                  className={`${classes.thumb} ${index === safeActiveIndex ? classes.thumbActive : ''}`}
                   onClick={() => setActiveIndex(index)}
-                  aria-label={`Показать фото ${index + 1}`}
+                  aria-label={
+                    item.kind === 'VIDEO'
+                      ? `Показать видео ${index + 1}`
+                      : `Показать фото ${index + 1}`
+                  }
                 >
-                  <ProductImage
-                    mediaId={image.mediaId}
+                  <ProductMedia
+                    item={item}
+                    variant="thumb"
                     alt=""
                     className={classes.thumbImg}
                     fallbackClassName={classes.thumbFallback}
                   />
+                  {item.kind === 'VIDEO' ? (
+                    <span className={classes.thumbVideoBadge} aria-hidden="true">
+                      ▶
+                    </span>
+                  ) : null}
                 </button>
               ))}
             </div>
@@ -222,7 +247,7 @@ export function ProductDetailPage() {
         withCloseButton={false}
         padding={0}
         zIndex={1100}
-        aria-label="Просмотр фото"
+        aria-label="Просмотр медиа"
         styles={{
           content: { background: '#000', overflow: 'hidden' },
           body: {
@@ -252,42 +277,44 @@ export function ProductDetailPage() {
             ×
           </ActionIcon>
 
-          {images.length > 1 ? (
+          {mediaList.length > 1 ? (
             <ActionIcon
               className={`${classes.lightboxNav} ${classes.lightboxPrev}`}
               variant="filled"
               color="dark"
               size={44}
-              aria-label="Предыдущее фото"
-              onClick={showPreviousImage}
+              aria-label="Предыдущее медиа"
+              onClick={showPreviousMedia}
             >
               ‹
             </ActionIcon>
           ) : null}
 
-          <ProductImage
-            mediaId={activeImageId}
+          <ProductMedia
+            item={activeMedia}
+            variant="full"
             alt={product.title}
             className={classes.lightboxImage}
             fallbackClassName={classes.lightboxFallback}
+            videoControls
           />
 
-          {images.length > 1 ? (
+          {mediaList.length > 1 ? (
             <ActionIcon
               className={`${classes.lightboxNav} ${classes.lightboxNext}`}
               variant="filled"
               color="dark"
               size={44}
-              aria-label="Следующее фото"
-              onClick={showNextImage}
+              aria-label="Следующее медиа"
+              onClick={showNextMedia}
             >
               ›
             </ActionIcon>
           ) : null}
 
-          {images.length > 1 ? (
+          {mediaList.length > 1 ? (
             <Text className={classes.lightboxCounter}>
-              {activeIndex + 1} / {images.length}
+              {safeActiveIndex + 1} / {mediaList.length}
             </Text>
           ) : null}
         </div>

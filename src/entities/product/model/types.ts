@@ -1,6 +1,6 @@
 import type {
   CategoryResponse,
-  ProductImageResponse,
+  ProductMediaItem,
   ProductPageResponse,
   ProductResponse,
 } from '@/shared/api/generated/catalog';
@@ -9,7 +9,7 @@ export type Category = CategoryResponse;
 
 export type Product = ProductResponse;
 
-export type ProductImageData = ProductImageResponse;
+export type ProductMediaData = ProductMediaItem;
 
 export type ProductListResponse = ProductPageResponse;
 

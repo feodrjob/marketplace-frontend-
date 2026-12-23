@@ -58,56 +58,56 @@ export function Header() {
           <ThemeSwitch />
           <Box visibleFrom="sm" className={classes.userGroup}>
             {isLoading ? (
-            <Group gap={8}>
-              <Skeleton height={14} width={70} radius="xs" />
-              <Skeleton height={34} width={60} radius="sm" />
-            </Group>
-          ) : isAuthenticated && user ? (
-            <Group gap={4} align="center" wrap="nowrap">
-              {isBuyer && balance !== undefined ? (
-                <Link
-                  to="/wallet"
-                  className={classes.balanceLink}
-                  aria-label={`Баланс кошелька: ${Formatter.bonuses(balance)}`}
-                >
-                  <Text fz={13} fw={600} className={classes.bonusText}>
-                    Баланс: {Formatter.bonuses(balance)}
+              <Group gap={8}>
+                <Skeleton height={14} width={70} radius="xs" />
+                <Skeleton height={34} width={60} radius="sm" />
+              </Group>
+            ) : isAuthenticated && user ? (
+              <Group gap={4} align="center" wrap="nowrap">
+                {isBuyer && balance !== undefined ? (
+                  <Link
+                    to="/wallet"
+                    className={classes.balanceLink}
+                    aria-label={`Баланс кошелька: ${Formatter.bonuses(balance)}`}
+                  >
+                    <Text fz={13} fw={600} className={classes.bonusText}>
+                      Баланс: {Formatter.bonuses(balance)}
+                    </Text>
+                  </Link>
+                ) : isBuyer && walletQuery.isLoading ? (
+                  <Skeleton height={16} width={128} radius="xs" />
+                ) : null}
+                <Link to="/profile" className={classes.userLink} title="Перейти в профиль">
+                  <Text fz={13} fw={500} className={classes.userName}>
+                    {user.fullName ?? user.email}
                   </Text>
                 </Link>
-              ) : isBuyer && walletQuery.isLoading ? (
-                <Skeleton height={16} width={128} radius="xs" />
-              ) : null}
-              <Link to="/profile" className={classes.userLink} title="Перейти в профиль">
-                <Text fz={13} fw={500} className={classes.userName}>
-                  {user.fullName ?? user.email}
-                </Text>
-              </Link>
-            </Group>
-          ) : (
-            <Group gap={8}>
-              <Button
-                component={Link}
-                to="/register"
-                variant="subtle"
-                color="gray"
-                radius="sm"
-                size="xs"
-                h={34}
-                px={12}
-              >
-                Регистрация
-              </Button>
-              <Button
-                component={Link}
-                to="/login"
-                color="brandBlue"
-                radius="sm"
-                size="xs"
-                h={34}
-                px={14}
-              >
-                Войти
-              </Button>
+              </Group>
+            ) : (
+              <Group gap={8}>
+                <Button
+                  component={Link}
+                  to="/register"
+                  variant="subtle"
+                  color="gray"
+                  radius="sm"
+                  size="xs"
+                  h={34}
+                  px={12}
+                >
+                  Регистрация
+                </Button>
+                <Button
+                  component={Link}
+                  to="/login"
+                  color="brandBlue"
+                  radius="sm"
+                  size="xs"
+                  h={34}
+                  px={14}
+                >
+                  Войти
+                </Button>
               </Group>
             )}
           </Box>

@@ -16,8 +16,8 @@ export type {
   Category,
   Product,
   ProductFilters,
-  ProductImageData,
   ProductListResponse,
+  ProductMediaData,
 } from './model/types';
 export { useCategoriesQuery } from './model/useCategoriesQuery';
 export { useCategoryProductsQuery } from './model/useCategoryProductsQuery';
@@ -25,3 +25,4 @@ export { useProductQuery } from './model/useProductQuery';
 export { useProductsQuery } from './model/useProductsQuery';
 export { ProductCard } from './ui/ProductCard';
 export { ProductImage } from './ui/ProductImage';
+export { ProductMedia, type ProductMediaVariant } from './ui/ProductMedia';

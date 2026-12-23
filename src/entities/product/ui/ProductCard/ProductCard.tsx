@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Formatter } from '@/shared/lib';
 import { isProductNew } from '../../model/product';
 import type { Product } from '../../model/types';
-import { ProductImage } from '../ProductImage';
+import { ProductMedia } from '../ProductMedia';
 import classes from './ProductCard.module.css';
 
 interface ProductCardProps {
@@ -14,7 +14,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product, action }: ProductCardProps) {
   const sellerName = product.companyName ?? 'Продавец';
-  const firstImage = [...product.images].sort((a, b) => a.sortOrder - b.sortOrder)[0];
+  const firstMedia = [...product.media].sort((a, b) => a.sortOrder - b.sortOrder)[0];
 
   return (
     <Card padding="sm" radius="sm" withBorder className={classes.card}>
@@ -25,8 +25,9 @@ export function ProductCard({ product, action }: ProductCardProps) {
       >
         <Card.Section className={classes.imageSection}>
           <div className={classes.image}>
-            <ProductImage
-              mediaId={firstImage?.mediaId}
+            <ProductMedia
+              item={firstMedia}
+              variant="card"
               alt={product.title}
               className={classes.imageImg}
               fallbackClassName={classes.imageLabel}
