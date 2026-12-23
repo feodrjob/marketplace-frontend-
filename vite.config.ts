@@ -36,6 +36,34 @@ export default defineConfig(({ mode }) => {
           target: catalogTarget,
           changeOrigin: true,
         },
+        '/api/v1/favorites': {
+          target: catalogTarget,
+          changeOrigin: true,
+        },
+        '/api/v1/reviews': {
+          target: catalogTarget,
+          changeOrigin: true,
+        },
+        '/api/v1/admin/moderation': {
+          target: catalogTarget,
+          changeOrigin: true,
+        },
+        '/api/v1/seller/moderation': {
+          target: catalogTarget,
+          changeOrigin: true,
+        },
+        '/api/v1/admin/reviews': {
+          target: catalogTarget,
+          changeOrigin: true,
+        },
+        '/api/v1/admin/reports': {
+          target: catalogTarget,
+          changeOrigin: true,
+        },
+        '/api/v1/reports': {
+          target: catalogTarget,
+          changeOrigin: true,
+        },
         '/api/v1/media': {
           target: env.DEV_MEDIA_PROXY_TARGET || 'http://localhost:8082',
           changeOrigin: true,
