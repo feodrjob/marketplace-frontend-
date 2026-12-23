@@ -32,6 +32,8 @@ const AdminOrderDetailPage = lazy(() => import('@/pages/admin-order-detail'));
 const AdminReviewsPage = lazy(() => import('@/pages/admin-reviews'));
 const AdminModerationPage = lazy(() => import('@/pages/admin-moderation'));
 const AdminModerationCasePage = lazy(() => import('@/pages/admin-moderation-case'));
+const AdminUsersPage = lazy(() => import('@/pages/admin-users'));
+const AdminReportsPage = lazy(() => import('@/pages/admin-reports'));
 const SellerModerationCasePage = lazy(() => import('@/pages/seller-moderation-case'));
 const NotFoundPage = lazy(() => import('@/pages/not-found'));
 
@@ -88,6 +90,8 @@ export function AppRouter() {
             <Route path="/admin/moderation" element={<AdminModerationPage />} />
             <Route path="/admin/moderation/:caseId" element={<AdminModerationCasePage />} />
             <Route path="/admin/reviews" element={<AdminReviewsPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+            <Route path="/admin/reports" element={<AdminReportsPage />} />
             <Route path="/admin/orders" element={<AdminOrdersPage />} />
             <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
           </Route>

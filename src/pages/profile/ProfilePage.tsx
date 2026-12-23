@@ -1,4 +1,5 @@
 import {
+  Alert,
   Badge,
   Button,
   Container,
@@ -61,6 +62,22 @@ export function ProfilePage() {
         </Group>
 
         <Divider mb="md" />
+
+        {user.restrictions && user.restrictions.length > 0 ? (
+          <Alert color="red" radius="sm" mb="md" title="Активные ограничения">
+            <Stack gap={4}>
+              {user.restrictions.map((restriction) => (
+                <Text key={restriction.id} fz={13}>
+                  {restriction.type === 'LOGIN' ? 'Бан аккаунта' : 'Запрет отзывов'}:{' '}
+                  {restriction.reason}
+                  {restriction.expiresAt
+                    ? ` (до ${Formatter.dateTime(restriction.expiresAt)})`
+                    : ' (бессрочно)'}
+                </Text>
+              ))}
+            </Stack>
+          </Alert>
+        ) : null}
 
         <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs" verticalSpacing="sm" mb="lg">
           {user.fullName && (
@@ -236,6 +253,26 @@ export function ProfilePage() {
               h={44}
             >
               Отзывы
+            </Button>
+            <Button
+              component={Link}
+              to="/admin/reports"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Жалобы
+            </Button>
+            <Button
+              component={Link}
+              to="/admin/users"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Пользователи
             </Button>
             <Button
               component={Link}

@@ -1,4 +1,5 @@
 import {
+  blockProduct,
   createAdminProduct,
   createSellerProduct,
   deleteAdminProduct,
@@ -8,6 +9,7 @@ import {
   listAdminProducts,
   listSellerProducts,
   searchAdminSellers,
+  unblockProduct,
   updateAdminProduct,
   updateAdminProductStatus,
   updateAdminProductStock,
@@ -110,6 +112,14 @@ export const managedProductApi = {
 
   remove: async (scope: ManagedScope, id: string): Promise<void> => {
     await (scope === 'admin' ? deleteAdminProduct(id) : deleteSellerProduct(id));
+  },
+
+  block: async (id: string, reason: string): Promise<ManagedProduct> => {
+    return blockProduct(id, { reason });
+  },
+
+  unblock: async (id: string): Promise<ManagedProduct> => {
+    return unblockProduct(id);
   },
 
   /**

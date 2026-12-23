@@ -25,6 +25,7 @@ import {
   useProductReviewsQuery,
 } from '@/entities/review';
 import { useAuth } from '@/entities/user';
+import { ReportButton } from '@/features/report-content';
 import { Formatter, getErrorMessage } from '@/shared/lib';
 import { ListPagination, MarkdownText } from '@/shared/ui';
 import classes from './ProductReviewsSection.module.css';
@@ -321,7 +322,11 @@ export function ProductReviewsSection({ productId }: ProductReviewsSectionProps)
           {otherReviews.length > 0 ? (
             <Stack gap="sm">
               {otherReviews.map((review) => (
-                <ReviewCard key={review.id} review={review} />
+                <ReviewCard
+                  key={review.id}
+                  review={review}
+                  actions={<ReportButton entityType="REVIEW" entityId={review.id} />}
+                />
               ))}
             </Stack>
           ) : !myReview ? (

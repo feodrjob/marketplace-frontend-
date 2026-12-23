@@ -11,8 +11,10 @@ export type {
   SellerSelectOption,
 } from './model/types';
 export {
+  useBlockManagedProductMutation,
   useCreateManagedProductMutation,
   useDeleteManagedProductMutation,
+  useUnblockManagedProductMutation,
   useUpdateManagedProductMutation,
   useUpdateManagedProductStatusMutation,
   useUpdateManagedProductStockMutation,

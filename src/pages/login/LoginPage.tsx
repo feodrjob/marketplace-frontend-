@@ -1,10 +1,19 @@
 import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { type LoginFormValues, loginSchema } from '@/entities/user/model/schemas';
 import { useLoginMutation } from '@/features/auth-by-email';
-import { getErrorMessage, getSafeRedirect, getValidationErrors } from '@/shared/lib';
+import {
+  type BanNotice,
+  Formatter,
+  getBanDetails,
+  getErrorMessage,
+  getSafeRedirect,
+  getValidationErrors,
+  readBanNotice,
+} from '@/shared/lib';
 import { AuthCardLayout } from '@/shared/ui';
 
 interface LocationState {
@@ -17,6 +26,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const loginMutation = useLoginMutation();
+  const [storedBan, setStoredBan] = useState<BanNotice | null>(() => readBanNotice());
 
   const from = getSafeRedirect(
     (location.state as LocationState | null)?.from?.pathname,
@@ -33,6 +43,7 @@ export function LoginPage() {
   });
 
   const handleSubmit = form.onSubmit((values) => {
+    setStoredBan(null);
     loginMutation.mutate(
       { data: values },
       {
@@ -40,6 +51,10 @@ export function LoginPage() {
           navigate(from, { replace: true });
         },
         onError: (error) => {
+          const ban = getBanDetails(error);
+          if (ban) {
+            setStoredBan(ban);
+          }
           const details = getValidationErrors(error);
           if (details) {
             form.setErrors(details);
@@ -49,8 +64,10 @@ export function LoginPage() {
     );
   });
 
+  const banFromError = loginMutation.isError ? getBanDetails(loginMutation.error) : null;
+  const ban = banFromError ?? storedBan;
   const nonFieldError =
-    loginMutation.isError && !getValidationErrors(loginMutation.error)
+    loginMutation.isError && !getValidationErrors(loginMutation.error) && !banFromError
       ? getErrorMessage(loginMutation.error, 'Неверный email или пароль')
       : null;
 
@@ -67,11 +84,24 @@ export function LoginPage() {
         </Text>
       }
     >
-      {nonFieldError && (
+      {ban ? (
+        <Alert color="red" mb="md" radius="sm" title="Аккаунт заблокирован">
+          <Stack gap={4}>
+            <Text fz={14} fw={600}>
+              Причина: {ban.reason}
+            </Text>
+            <Text fz={13}>
+              {ban.expiresAt
+                ? `Блокировка действует до ${Formatter.dateTime(ban.expiresAt)}`
+                : 'Блокировка бессрочная.'}
+            </Text>
+          </Stack>
+        </Alert>
+      ) : nonFieldError ? (
         <Alert color="red" mb="md" radius="sm">
           {nonFieldError}
         </Alert>
-      )}
+      ) : null}
 
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap="md">

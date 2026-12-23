@@ -17,6 +17,7 @@ import { ProductMedia, useProductQuery } from '@/entities/product';
 import { AddToCartButton } from '@/features/add-to-cart';
 import { FavoriteButton } from '@/features/favorite-toggle';
 import { ProductReviewsSection } from '@/features/product-reviews';
+import { ReportButton } from '@/features/report-content';
 import { Formatter, getErrorMessage } from '@/shared/lib';
 import classes from './ProductDetailPage.module.css';
 
@@ -264,6 +265,10 @@ export function ProductDetailPage() {
           <Text className={classes.description}>
             {product.description ?? 'Продавец не добавил описание.'}
           </Text>
+
+          <Group mt="sm">
+            <ReportButton entityType="PRODUCT" entityId={product.id} />
+          </Group>
         </div>
       </div>
 

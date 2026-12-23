@@ -24,6 +24,11 @@ interface UpdateStockVariables {
   stock: number;
 }
 
+interface BlockProductVariables {
+  id: string;
+  reason: string;
+}
+
 function useInvalidateManagedProducts() {
   const queryClient = useQueryClient();
 
@@ -97,5 +102,23 @@ export function useDeleteManagedProductMutation(scope: ManagedScope) {
     mutationFn: (id) => managedProductApi.remove(scope, id),
     // При 409 товар архивируется на сервере, поэтому обновляем и в ошибке.
     onSettled: invalidate,
+  });
+}
+
+export function useBlockManagedProductMutation() {
+  const invalidate = useInvalidateManagedProducts();
+
+  return useMutation<ManagedProduct, unknown, BlockProductVariables>({
+    mutationFn: ({ id, reason }) => managedProductApi.block(id, reason),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUnblockManagedProductMutation() {
+  const invalidate = useInvalidateManagedProducts();
+
+  return useMutation<ManagedProduct, unknown, string>({
+    mutationFn: (id) => managedProductApi.unblock(id),
+    onSuccess: invalidate,
   });
 }
