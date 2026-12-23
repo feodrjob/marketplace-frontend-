@@ -28,6 +28,7 @@ import {
 } from '@/entities/product';
 import { useCatalogSellersQuery } from '@/entities/seller';
 import { AddToCartButton } from '@/features/add-to-cart';
+import { SearchSuggestionsInput } from '@/features/product-search-suggestions';
 import { getErrorMessage } from '@/shared/lib';
 import classes from './CatalogExplorer.module.css';
 
@@ -261,19 +262,11 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
     <Stack gap={24}>
       <Paper className={classes.filtersCard} radius="sm" withBorder p="md">
         <SimpleGrid cols={{ base: 1, sm: 2, lg: sellerId ? 4 : 5 }} spacing="md">
-          <TextInput
+          <SearchSuggestionsInput
             label="Поиск"
-            size="sm"
             placeholder="Название или описание"
-            rightSection={
-              form.values.q ? (
-                <CloseButton
-                  aria-label="Очистить поиск"
-                  onClick={() => form.setFieldValue('q', '')}
-                />
-              ) : null
-            }
-            {...form.getInputProps('q')}
+            value={form.values.q}
+            onChange={(value) => form.setFieldValue('q', value)}
           />
 
           <Select
