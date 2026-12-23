@@ -1,7 +1,7 @@
 .footer {
   margin-top: auto;
-  border-top: 1px solid #e9ecef;
-  background-color: #ffffff;
+  border-top: 1px solid var(--mantine-color-default-border);
+  background-color: var(--mantine-color-body);
   padding: 16px 0;
 }
 
@@ -21,5 +21,5 @@
 
 .text {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--mantine-color-dimmed);
 }

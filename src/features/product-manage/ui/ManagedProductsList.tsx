@@ -26,7 +26,7 @@ function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedP
   const seller = product.companyName ?? product.sellerId;
 
   return (
-    <Paper p="md" radius="sm" withBorder bg="white">
+    <Paper p="md" radius="sm" withBorder bg="var(--mantine-color-body)">
       <Stack gap="sm">
         <Group justify="space-between" align="flex-start" gap="md" wrap="nowrap">
           <div style={{ minWidth: 0 }}>

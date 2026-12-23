@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useCartCount } from '@/entities/cart';
 import { useAuth } from '@/entities/user';
 import { useWalletQuery } from '@/entities/wallet';
+import { ThemeSwitch } from '@/features/theme-switch';
 import { Formatter } from '@/shared/lib';
 import classes from './Header.module.css';
 
@@ -53,8 +54,10 @@ export function Header() {
           </Group>
         </div>
 
-        <Box visibleFrom="sm" className={classes.userGroup}>
-          {isLoading ? (
+        <Group gap={4} align="center" wrap="nowrap">
+          <ThemeSwitch />
+          <Box visibleFrom="sm" className={classes.userGroup}>
+            {isLoading ? (
             <Group gap={8}>
               <Skeleton height={14} width={70} radius="xs" />
               <Skeleton height={34} width={60} radius="sm" />
@@ -105,9 +108,10 @@ export function Header() {
               >
                 Войти
               </Button>
-            </Group>
-          )}
-        </Box>
+              </Group>
+            )}
+          </Box>
+        </Group>
       </Container>
     </header>
   );

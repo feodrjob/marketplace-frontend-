@@ -42,7 +42,7 @@ export function ProductFilters({
   const sellerOptions = [{ value: 'all', label: 'Все продавцы' }, ...sellers];
 
   return (
-    <Paper p="md" radius="sm" withBorder bg="white">
+    <Paper p="md" radius="sm" withBorder bg="var(--mantine-color-body)">
       <SimpleGrid cols={{ base: 1, sm: showSeller ? 3 : 2 }} spacing="md">
         <Select
           label="Статус"

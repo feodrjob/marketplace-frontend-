@@ -46,7 +46,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     return (
       <Container size={480} my={60}>
-        <Paper p={28} radius="sm" withBorder bg="white">
+        <Paper p={28} radius="sm" withBorder bg="var(--mantine-color-body)">
           <Stack gap="sm">
             <Text fz={13} fw={600} c="red">
               Ошибка приложения

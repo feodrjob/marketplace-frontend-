@@ -50,7 +50,7 @@ export function ProfilePage() {
         Данные вашего аккаунта
       </Text>
 
-      <Paper p={24} radius="sm" withBorder mt={20} bg="white">
+      <Paper p={24} radius="sm" withBorder mt={20} bg="var(--mantine-color-body)">
         <Group justify="space-between" mb="md">
           <Text fw={600} fz={15}>
             Профиль
