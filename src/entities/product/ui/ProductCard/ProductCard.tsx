@@ -72,6 +72,11 @@ export function ProductCard({ product, action, favoriteAction }: ProductCardProp
           {product.description}
         </Text>
       ) : null}
+      <Text className={classes.rating}>
+        {product.reviewsCount > 0
+          ? `★ ${product.ratingAvg.toFixed(1)} · ${Formatter.reviews(product.reviewsCount)}`
+          : 'Нет отзывов'}
+      </Text>
       <Link to={`/sellers/${product.sellerId}`} className={classes.seller}>
         <Text component="span" lineClamp={1}>
           {sellerName}

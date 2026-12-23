@@ -89,6 +89,12 @@
   overflow-wrap: anywhere;
 }
 
+.rating {
+  margin-top: 6px;
+  color: var(--mantine-color-dimmed);
+  font-size: 12px;
+}
+
 .seller {
   display: inline-block;
   align-self: flex-start;

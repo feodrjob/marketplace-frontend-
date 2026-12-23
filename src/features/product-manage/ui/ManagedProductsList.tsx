@@ -38,6 +38,10 @@ function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedP
               {' · '}
               {product.stock > 0 ? `В наличии: ${product.stock} шт.` : 'Нет в наличии'}
               {' · '}В избранном: {Formatter.number(product.favoritesCount)}
+              {' · '}
+              {product.reviewsCount > 0
+                ? `★ ${product.ratingAvg.toFixed(1)} (${Formatter.reviews(product.reviewsCount)})`
+                : 'Нет отзывов'}
               {scope === 'admin' ? ` · ${seller}` : ''} · от {Formatter.date(product.createdAt)}
             </Text>
           </div>

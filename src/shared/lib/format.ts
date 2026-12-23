@@ -25,6 +25,18 @@ function bonusWord(value: number): string {
   return 'бонусов';
 }
 
+function reviewWord(value: number): string {
+  const abs = Math.abs(value);
+  const rule = RU_PLURAL_RULES.select(abs);
+  if (rule === 'one' && abs % 100 !== 11) {
+    return 'отзыв';
+  }
+  if (rule === 'few' && abs % 100 < 12) {
+    return 'отзыва';
+  }
+  return 'отзывов';
+}
+
 export const Formatter = {
   number(value: number): string {
     return RU_NUMBER_FORMATTER.format(value);
@@ -38,6 +50,9 @@ export const Formatter = {
   signedBonuses(value: number): string {
     const sign = value > 0 ? '+' : '';
     return `${sign}${RU_NUMBER_FORMATTER.format(value)} ${bonusWord(value)}`;
+  },
+  reviews(value: number): string {
+    return `${RU_NUMBER_FORMATTER.format(value)} ${reviewWord(value)}`;
   },
   date(value: string): string {
     return RU_DATE_FORMATTER.format(new Date(value));

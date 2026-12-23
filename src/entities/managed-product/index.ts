@@ -3,6 +3,7 @@ export type {
   ManagedProduct,
   ManagedProductFilters,
   ManagedProductPage,
+  ManagedProductSort,
   ManagedProductStatus,
   ManagedScope,
   SaveManagedProductInput,

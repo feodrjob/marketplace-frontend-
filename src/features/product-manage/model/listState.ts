@@ -1,11 +1,26 @@
-import type { ManagedProductStatus } from '@/entities/managed-product';
+import type { ManagedProductSort, ManagedProductStatus } from '@/entities/managed-product';
 
-const STATUSES = new Set<ManagedProductStatus>(['ACTIVE', 'HIDDEN', 'ARCHIVED']);
+const STATUSES = new Set<ManagedProductStatus>([
+  'PENDING_MODERATION',
+  'ACTIVE',
+  'HIDDEN',
+  'REJECTED',
+  'BLOCKED',
+  'ARCHIVED',
+]);
+const SORTS = new Set<ManagedProductSort>([
+  'createdAt,desc',
+  'createdAt,asc',
+  'rating,desc',
+  'rating,asc',
+  'favoritesCount,desc',
+]);
 
 export interface ManagedListState {
   status: ManagedProductStatus | 'ALL';
   categoryId: string;
   sellerId: string;
+  sort: ManagedProductSort | '';
   page: number;
 }
 
@@ -23,11 +38,15 @@ export function parseManagedListState(
     rawStatus && STATUSES.has(rawStatus as ManagedProductStatus)
       ? (rawStatus as ManagedProductStatus)
       : 'ALL';
+  const rawSort = params.get('sort');
+  const sort =
+    rawSort && SORTS.has(rawSort as ManagedProductSort) ? (rawSort as ManagedProductSort) : '';
 
   return {
     status,
     categoryId: params.get('category') ?? '',
     sellerId: includeSeller ? (params.get('seller') ?? '') : '',
+    sort,
     page: parsePage(params.get('page')),
   };
 }
@@ -46,6 +65,9 @@ export function buildManagedListSearchParams(
   }
   if (includeSeller && state.sellerId) {
     next.set('seller', state.sellerId);
+  }
+  if (state.sort) {
+    next.set('sort', state.sort);
   }
   if (state.page > 0) {
     next.set('page', String(state.page));

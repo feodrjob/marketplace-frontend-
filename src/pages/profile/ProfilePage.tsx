@@ -219,6 +219,16 @@ export function ProfilePage() {
             </Button>
             <Button
               component={Link}
+              to="/admin/reviews"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Отзывы
+            </Button>
+            <Button
+              component={Link}
               to="/admin/orders"
               variant="default"
               fullWidth

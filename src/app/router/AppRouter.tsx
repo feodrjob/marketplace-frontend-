@@ -29,6 +29,7 @@ const AdminProductsPage = lazy(() => import('@/pages/admin-products'));
 const AdminProductFormPage = lazy(() => import('@/pages/admin-product-form'));
 const AdminOrdersPage = lazy(() => import('@/pages/admin-orders'));
 const AdminOrderDetailPage = lazy(() => import('@/pages/admin-order-detail'));
+const AdminReviewsPage = lazy(() => import('@/pages/admin-reviews'));
 const NotFoundPage = lazy(() => import('@/pages/not-found'));
 
 function PageFallback() {
@@ -80,6 +81,7 @@ export function AppRouter() {
             <Route path="/admin/products" element={<AdminProductsPage />} />
             <Route path="/admin/products/new" element={<AdminProductFormPage />} />
             <Route path="/admin/products/:id/edit" element={<AdminProductFormPage />} />
+            <Route path="/admin/reviews" element={<AdminReviewsPage />} />
             <Route path="/admin/orders" element={<AdminOrdersPage />} />
             <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
           </Route>

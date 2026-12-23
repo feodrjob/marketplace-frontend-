@@ -29,6 +29,7 @@ export function AdminProductsPage() {
       status: state.status,
       categoryId: categoryIdFilter,
       sellerId: state.sellerId,
+      sort: state.sort,
     },
     state.page
   );
@@ -37,7 +38,11 @@ export function AdminProductsPage() {
     ? getCategoryIdFilterGroups(categoriesQuery.data)
     : [];
   const sellers = sellersQuery.data ?? [];
-  const isFiltered = state.status !== 'ALL' || Boolean(state.categoryId) || Boolean(state.sellerId);
+  const isFiltered =
+    state.status !== 'ALL' ||
+    Boolean(state.categoryId) ||
+    Boolean(state.sellerId) ||
+    Boolean(state.sort);
 
   return (
     <Stack gap={20}>
@@ -57,6 +62,7 @@ export function AdminProductsPage() {
         status={state.status}
         categoryId={state.categoryId}
         sellerId={state.sellerId}
+        sort={state.sort}
         categories={categoryOptions}
         sellers={sellers}
         showSeller

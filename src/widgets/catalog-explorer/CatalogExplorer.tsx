@@ -53,7 +53,15 @@ const INITIAL_FILTERS: ProductFilters = {
   sellerId: '',
 };
 
-const SORT_VALUES = new Set(['', 'createdAt,desc', 'createdAt,asc', 'price,asc', 'price,desc']);
+const SORT_VALUES = new Set([
+  '',
+  'createdAt,desc',
+  'createdAt,asc',
+  'price,asc',
+  'price,desc',
+  'rating,desc',
+  'rating,asc',
+]);
 
 function digits(value: string | null): string {
   return (value ?? '').replace(/\D/g, '');
@@ -210,6 +218,8 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
       { value: 'createdAt,asc', label: 'Сначала старые' },
       { value: 'price,asc', label: 'Сначала дешевле' },
       { value: 'price,desc', label: 'Сначала дороже' },
+      { value: 'rating,desc', label: 'Сначала с высоким рейтингом' },
+      { value: 'rating,asc', label: 'Сначала с низким рейтингом' },
     ],
     [filters.q]
   );

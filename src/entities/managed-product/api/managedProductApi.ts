@@ -19,6 +19,7 @@ import type {
   ManagedProduct,
   ManagedProductFilters,
   ManagedProductPage,
+  ManagedProductSort,
   ManagedProductStatus,
   ManagedScope,
   SaveManagedProductInput,
@@ -34,6 +35,7 @@ interface ManagedListParams {
   'f[status]'?: string;
   'f[categoryId]'?: string;
   'f[sellerId]'?: string;
+  sort?: ManagedProductSort;
 }
 
 function buildListParams(
@@ -51,6 +53,9 @@ function buildListParams(
   }
   if (filters.sellerId) {
     params['f[sellerId]'] = filters.sellerId;
+  }
+  if (filters.sort) {
+    params.sort = filters.sort;
   }
 
   return params;

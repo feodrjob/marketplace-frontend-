@@ -16,6 +16,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ProductMedia, useProductQuery } from '@/entities/product';
 import { AddToCartButton } from '@/features/add-to-cart';
 import { FavoriteButton } from '@/features/favorite-toggle';
+import { ProductReviewsSection } from '@/features/product-reviews';
 import { Formatter, getErrorMessage } from '@/shared/lib';
 import classes from './ProductDetailPage.module.css';
 
@@ -211,6 +212,22 @@ export function ProductDetailPage() {
             {product.title}
           </Title>
           <Text className={classes.price}>{Formatter.price(product.price)}</Text>
+          <Group gap={6} mt={6} align="center">
+            {product.reviewsCount > 0 ? (
+              <>
+                <Text fz={14} fw={600}>
+                  ★ {product.ratingAvg.toFixed(1)}
+                </Text>
+                <Text fz={13} c="dimmed">
+                  · {Formatter.reviews(product.reviewsCount)}
+                </Text>
+              </>
+            ) : (
+              <Text fz={13} c="dimmed">
+                Пока нет отзывов
+              </Text>
+            )}
+          </Group>
           <Text className={`${classes.stock} ${product.stock <= 0 ? classes.stockEmpty : ''}`}>
             {product.stock > 0
               ? `В наличии: ${Formatter.number(product.stock)} шт.`
@@ -249,6 +266,10 @@ export function ProductDetailPage() {
           </Text>
         </div>
       </div>
+
+      <Divider my="md" />
+
+      <ProductReviewsSection productId={product.id} />
 
       <Modal
         opened={lightboxOpen}
