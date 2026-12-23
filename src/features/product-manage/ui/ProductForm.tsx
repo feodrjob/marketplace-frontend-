@@ -13,6 +13,7 @@ import {
   useUpdateManagedProductMutation,
 } from '@/entities/managed-product';
 import { deleteMediaSilently } from '@/entities/media';
+import { useResubmitProductModerationMutation } from '@/entities/moderation';
 import { getCategoryIdGroups, useCategoriesQuery } from '@/entities/product';
 import {
   MAX_PRODUCT_MEDIA,
@@ -38,6 +39,7 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
   const sellerOptionsQuery = useSellerOptionsQuery(requireSeller);
   const createMutation = useCreateManagedProductMutation(scope);
   const updateMutation = useUpdateManagedProductMutation(scope);
+  const resubmitMutation = useResubmitProductModerationMutation();
 
   const categoryOptions = useMemo(() => {
     const groups = categoriesQuery.data ? getCategoryIdGroups(categoriesQuery.data) : [];
@@ -65,7 +67,8 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
     validate: zod4Resolver(requireSeller ? adminProductFormSchema : productFormSchema),
   });
 
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  const isPending =
+    createMutation.isPending || updateMutation.isPending || resubmitMutation.isPending;
   const [mediaBusy, setMediaBusy] = useState(false);
   const [mediaIds, setMediaIds] = useState<string[]>(() =>
     product
@@ -137,47 +140,85 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
       ...(requireSeller ? { sellerId: values.sellerId.trim() } : {}),
     };
 
+    const notifySaved = (saved: ManagedProduct) => {
+      const isHidden = saved.status === 'HIDDEN';
+
+      notifications.show({
+        color:
+          saved.status === 'PENDING_MODERATION'
+            ? 'blue'
+            : isHidden || saved.status === 'REJECTED' || saved.status === 'BLOCKED'
+              ? 'yellow'
+              : 'green',
+        title:
+          saved.status === 'PENDING_MODERATION'
+            ? mode === 'create'
+              ? 'Товар отправлен на модерацию'
+              : 'Изменения отправлены на модерацию'
+            : mode === 'create'
+              ? isHidden
+                ? 'Товар создан, но скрыт'
+                : 'Товар создан'
+              : isHidden
+                ? 'Изменения сохранены, товар скрыт'
+                : 'Изменения сохранены',
+        message:
+          saved.status === 'PENDING_MODERATION'
+            ? `«${saved.title}» появится в каталоге после проверки модератором.`
+            : saved.status === 'BLOCKED'
+              ? (saved.blockedReason ?? `«${saved.title}» заблокирован администратором.`)
+              : saved.status === 'REJECTED'
+                ? (saved.moderationComment ??
+                  `«${saved.title}» отклонён модератором. Исправьте замечания и отправьте на повторную проверку.`)
+                : isHidden
+                  ? saved.stock === 0
+                    ? `«${saved.title}» сохранён со статусом «Скрыт»: остаток на складе 0 шт. Укажите остаток и опубликуйте товар.`
+                    : `«${saved.title}» сохранён со статусом «Скрыт» и не показан в каталоге, пока вы его не опубликуете.`
+                  : mode === 'create'
+                    ? `«${saved.title}» опубликован в каталоге.`
+                    : `«${saved.title}» обновлён.`,
+      });
+      navigate(listPath);
+    };
+
     const options = {
       onSuccess: (saved: ManagedProduct) => {
         savedRef.current = true;
-        const isHidden = saved.status === 'HIDDEN';
+        const shouldResubmit =
+          scope === 'seller' &&
+          mode === 'edit' &&
+          product?.status === 'REJECTED' &&
+          saved.status === 'REJECTED';
 
-        notifications.show({
-          color:
-            saved.status === 'PENDING_MODERATION'
-              ? 'blue'
-              : isHidden || saved.status === 'REJECTED' || saved.status === 'BLOCKED'
-                ? 'yellow'
-                : 'green',
-          title:
-            saved.status === 'PENDING_MODERATION'
-              ? mode === 'create'
-                ? 'Товар отправлен на модерацию'
-                : 'Изменения отправлены на модерацию'
-              : mode === 'create'
-                ? isHidden
-                  ? 'Товар создан, но скрыт'
-                  : 'Товар создан'
-                : isHidden
-                  ? 'Изменения сохранены, товар скрыт'
-                  : 'Изменения сохранены',
-          message:
-            saved.status === 'PENDING_MODERATION'
-              ? `«${saved.title}» появится в каталоге после проверки модератором.`
-              : saved.status === 'BLOCKED'
-                ? (saved.blockedReason ?? `«${saved.title}» заблокирован администратором.`)
-                : saved.status === 'REJECTED'
-                  ? (saved.moderationComment ??
-                    `«${saved.title}» отклонён модератором. Исправьте замечания и отправьте на повторную проверку.`)
-                  : isHidden
-                    ? saved.stock === 0
-                      ? `«${saved.title}» сохранён со статусом «Скрыт»: остаток на складе 0 шт. Укажите остаток и опубликуйте товар.`
-                      : `«${saved.title}» сохранён со статусом «Скрыт» и не показан в каталоге, пока вы его не опубликуете.`
-                    : mode === 'create'
-                      ? `«${saved.title}» опубликован в каталоге.`
-                      : `«${saved.title}» обновлён.`,
-        });
-        navigate(listPath);
+        if (shouldResubmit) {
+          resubmitMutation.mutate(
+            { productId: saved.id },
+            {
+              onSuccess: () => {
+                notifications.show({
+                  color: 'blue',
+                  title: 'Товар отправлен на повторную модерацию',
+                  message: `«${saved.title}» снова ожидает проверки модератора.`,
+                });
+                navigate(listPath);
+              },
+              onError: (error) => {
+                notifications.show({
+                  color: 'yellow',
+                  title: 'Изменения сохранены, но отправить на модерацию не удалось',
+                  message: getErrorMessage(
+                    error,
+                    'Попробуйте отправить товар на модерацию из списка товаров.'
+                  ),
+                });
+                navigate(listPath);
+              },
+            }
+          );
+          return;
+        }
+
+        notifySaved(saved);
       },
       onError: showError,
     };

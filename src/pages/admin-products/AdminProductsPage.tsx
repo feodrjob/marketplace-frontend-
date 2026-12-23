@@ -49,7 +49,7 @@ export function AdminProductsPage() {
       <ManagedPageHeader
         backTo="/profile"
         backLabel="← Профиль"
-        title="Модерация товаров"
+        title="Товары"
         subtitle="Товары всех продавцов"
         action={
           <Button component={Link} to="/admin/products/new" color="brandBlue" h={44}>

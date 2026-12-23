@@ -209,13 +209,23 @@ export function ProfilePage() {
           <Stack gap="sm" mb="sm">
             <Button
               component={Link}
-              to="/admin/products"
+              to="/admin/moderation"
               color="brandBlue"
               fullWidth
               radius="sm"
               h={44}
             >
-              Модерация товаров
+              Очередь модерации
+            </Button>
+            <Button
+              component={Link}
+              to="/admin/products"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Товары
             </Button>
             <Button
               component={Link}

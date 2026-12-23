@@ -9,6 +9,7 @@ import {
   useDeleteManagedProductMutation,
   useUpdateManagedProductStatusMutation,
 } from '@/entities/managed-product';
+import { useResubmitProductModerationMutation } from '@/entities/moderation';
 import { getErrorMessage } from '@/shared/lib';
 
 interface ProductActionsProps {
@@ -24,6 +25,7 @@ export function ProductActions({ scope, product }: ProductActionsProps) {
   const [deleteOpened, setDeleteOpened] = useState(false);
   const statusMutation = useUpdateManagedProductStatusMutation(scope);
   const deleteMutation = useDeleteManagedProductMutation(scope);
+  const resubmitMutation = useResubmitProductModerationMutation();
 
   const editPath =
     scope === 'seller'
@@ -38,11 +40,17 @@ export function ProductActions({ scope, product }: ProductActionsProps) {
     );
   }
 
+  const canToggleStatus = product.status === 'ACTIVE' || product.status === 'HIDDEN';
   const nextStatus = product.status === 'ACTIVE' ? 'HIDDEN' : 'ACTIVE';
   const toggleLabel = product.status === 'ACTIVE' ? 'Скрыть' : 'Опубликовать';
   const publishBlocked = product.status === 'HIDDEN' && product.stock <= 0;
+  const canEdit = !(scope === 'seller' && product.status === 'BLOCKED');
+  const canResubmit = scope === 'seller' && product.status === 'REJECTED';
 
   const handleToggleStatus = () => {
+    if (!canToggleStatus) {
+      return;
+    }
     statusMutation.mutate(
       { id: product.id, status: nextStatus },
       {
@@ -74,6 +82,28 @@ export function ProductActions({ scope, product }: ProductActionsProps) {
     );
   };
 
+  const handleResubmit = () => {
+    resubmitMutation.mutate(
+      { productId: product.id },
+      {
+        onSuccess: () => {
+          notifications.show({
+            color: 'blue',
+            title: 'Товар отправлен на повторную модерацию',
+            message: `«${product.title}» снова ожидает проверки модератора.`,
+          });
+        },
+        onError: (error) => {
+          notifications.show({
+            color: 'red',
+            title: 'Не удалось отправить товар на модерацию',
+            message: getErrorMessage(error, 'Попробуйте повторить позже'),
+          });
+        },
+      }
+    );
+  };
+
   const handleDelete = () => {
     deleteMutation.mutate(product.id, {
       onSuccess: () => {
@@ -98,30 +128,59 @@ export function ProductActions({ scope, product }: ProductActionsProps) {
   return (
     <>
       <Group gap="sm" wrap="wrap">
-        <Button component={Link} to={editPath} variant="default" size="sm" h={44} px="md">
-          Редактировать
-        </Button>
+        {canEdit ? (
+          <Button component={Link} to={editPath} variant="default" size="sm" h={44} px="md">
+            Редактировать
+          </Button>
+        ) : null}
 
-        {publishBlocked ? (
-          <Tooltip label="Нельзя опубликовать товар без остатка на складе" withArrow>
-            <span style={{ display: 'inline-flex' }}>
-              <Button variant="default" size="sm" h={44} px="md" disabled>
-                {toggleLabel}
-              </Button>
-            </span>
-          </Tooltip>
-        ) : (
+        {canToggleStatus ? (
+          publishBlocked ? (
+            <Tooltip label="Нельзя опубликовать товар без остатка на складе" withArrow>
+              <span style={{ display: 'inline-flex' }}>
+                <Button variant="default" size="sm" h={44} px="md" disabled>
+                  {toggleLabel}
+                </Button>
+              </span>
+            </Tooltip>
+          ) : (
+            <Button
+              variant="default"
+              size="sm"
+              h={44}
+              px="md"
+              loading={statusMutation.isPending}
+              onClick={handleToggleStatus}
+            >
+              {toggleLabel}
+            </Button>
+          )
+        ) : null}
+
+        {canResubmit ? (
           <Button
-            variant="default"
+            color="brandBlue"
             size="sm"
             h={44}
             px="md"
-            loading={statusMutation.isPending}
-            onClick={handleToggleStatus}
+            loading={resubmitMutation.isPending}
+            onClick={handleResubmit}
           >
-            {toggleLabel}
+            Отправить на модерацию
           </Button>
-        )}
+        ) : null}
+
+        {product.status === 'PENDING_MODERATION' ? (
+          <Text fz={12} c="dimmed">
+            Товар на проверке у модератора.
+          </Text>
+        ) : null}
+
+        {product.status === 'BLOCKED' ? (
+          <Text fz={12} c="red">
+            Товар заблокирован администратором.
+          </Text>
+        ) : null}
 
         <Button
           variant="light"

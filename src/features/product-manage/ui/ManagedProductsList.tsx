@@ -1,4 +1,4 @@
-import { Button, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
+import { Alert, Button, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import type { ManagedProduct, ManagedScope } from '@/entities/managed-product';
 import { Formatter, getErrorMessage } from '@/shared/lib';
@@ -52,6 +52,38 @@ function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedP
           <Text fz={13} c="dimmed" lineClamp={2} style={{ overflowWrap: 'anywhere' }}>
             {product.description}
           </Text>
+        ) : null}
+
+        {product.status === 'BLOCKED' && product.blockedReason ? (
+          <Alert color="red" radius="sm" p="xs">
+            Причина блокировки: {product.blockedReason}
+          </Alert>
+        ) : null}
+
+        {product.moderationComment &&
+        (product.status === 'REJECTED' || product.status === 'PENDING_MODERATION') ? (
+          <Alert color="yellow" radius="sm" p="xs">
+            Комментарий модератора: {product.moderationComment}
+          </Alert>
+        ) : null}
+
+        {product.moderationCaseId ? (
+          <Group gap="xs">
+            <Button
+              component={Link}
+              to={
+                scope === 'seller'
+                  ? `/seller/moderation/${product.moderationCaseId}`
+                  : `/admin/moderation/${product.moderationCaseId}`
+              }
+              variant="subtle"
+              size="sm"
+              h={36}
+              px={8}
+            >
+              {scope === 'seller' ? 'Замечания модератора' : 'Открыть заявку модерации'}
+            </Button>
+          </Group>
         ) : null}
 
         {product.status !== 'ARCHIVED' ? (
