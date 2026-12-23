@@ -248,7 +248,7 @@
 .buyAction {
   margin-top: 12px;
   display: flex;
-  max-width: 260px;
+  max-width: 320px;
 }
 
 @media (max-width: 767px) {

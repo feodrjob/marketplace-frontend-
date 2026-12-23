@@ -28,6 +28,7 @@ import {
 } from '@/entities/product';
 import { useCatalogSellersQuery } from '@/entities/seller';
 import { AddToCartButton } from '@/features/add-to-cart';
+import { FavoriteButton } from '@/features/favorite-toggle';
 import { SearchSuggestionsInput } from '@/features/product-search-suggestions';
 import { getErrorMessage } from '@/shared/lib';
 import classes from './CatalogExplorer.module.css';
@@ -400,6 +401,9 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
               <ProductCard
                 key={product.id}
                 product={product}
+                favoriteAction={
+                  <FavoriteButton productId={product.id} initialFavorite={product.isFavorite} />
+                }
                 action={<AddToCartButton product={product} fullWidth />}
               />
             ))}

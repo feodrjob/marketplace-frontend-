@@ -11,6 +11,7 @@ import { SellerRoute } from './SellerRoute';
 const HomePage = lazy(() => import('@/pages/home'));
 const CatalogPage = lazy(() => import('@/pages/catalog'));
 const ProductDetailPage = lazy(() => import('@/pages/product-detail'));
+const FavoritesPage = lazy(() => import('@/pages/favorites'));
 const SellerShopPage = lazy(() => import('@/pages/seller-shop'));
 const CartPage = lazy(() => import('@/pages/cart'));
 const WalletPage = lazy(() => import('@/pages/wallet'));
@@ -58,6 +59,7 @@ export function AppRouter() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/favorites" element={<FavoritesPage />} />
           </Route>
 
           <Route element={<BuyerRoute />}>

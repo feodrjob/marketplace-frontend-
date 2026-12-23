@@ -39,6 +39,14 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
+            {isBuyer ? (
+              <Link
+                to="/favorites"
+                className={`${classes.link} ${location.pathname === '/favorites' ? classes.linkActive : ''}`}
+              >
+                Избранное
+              </Link>
+            ) : null}
             <Link
               to="/cart"
               className={`${classes.link} ${classes.cartLink} ${location.pathname === '/cart' ? classes.linkActive : ''}`}

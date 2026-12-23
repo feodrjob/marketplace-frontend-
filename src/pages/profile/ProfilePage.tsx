@@ -161,6 +161,9 @@ export function ProfilePage() {
             <Button component={Link} to="/orders" color="brandBlue" fullWidth radius="sm" h={44}>
               Мои заказы
             </Button>
+            <Button component={Link} to="/favorites" variant="default" fullWidth radius="sm" h={44}>
+              Избранное
+            </Button>
             <Button component={Link} to="/wallet" variant="default" fullWidth radius="sm" h={44}>
               Кошелёк
             </Button>

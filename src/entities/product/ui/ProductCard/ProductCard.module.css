@@ -1,8 +1,16 @@
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   transition: border-color 0.15s ease;
+}
+
+.favoriteAction {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
 }
 
 .card:hover {

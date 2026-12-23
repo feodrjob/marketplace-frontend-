@@ -15,6 +15,7 @@ import { type TouchEvent, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ProductMedia, useProductQuery } from '@/entities/product';
 import { AddToCartButton } from '@/features/add-to-cart';
+import { FavoriteButton } from '@/features/favorite-toggle';
 import { Formatter, getErrorMessage } from '@/shared/lib';
 import classes from './ProductDetailPage.module.css';
 
@@ -217,7 +218,16 @@ export function ProductDetailPage() {
           </Text>
 
           <div className={classes.buyAction}>
-            <AddToCartButton product={product} fullWidth />
+            <Group gap="sm" wrap="nowrap" align="center">
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <AddToCartButton product={product} fullWidth />
+              </div>
+              <FavoriteButton
+                productId={product.id}
+                initialFavorite={product.isFavorite}
+                size={44}
+              />
+            </Group>
           </div>
 
           <Divider my="md" />

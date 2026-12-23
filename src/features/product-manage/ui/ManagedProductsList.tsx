@@ -37,6 +37,7 @@ function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedP
               {product.categoryName} · {Formatter.price(product.price)}
               {' · '}
               {product.stock > 0 ? `В наличии: ${product.stock} шт.` : 'Нет в наличии'}
+              {' · '}В избранном: {Formatter.number(product.favoritesCount)}
               {scope === 'admin' ? ` · ${seller}` : ''} · от {Formatter.date(product.createdAt)}
             </Text>
           </div>

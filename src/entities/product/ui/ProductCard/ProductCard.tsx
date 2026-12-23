@@ -10,14 +10,16 @@ import classes from './ProductCard.module.css';
 interface ProductCardProps {
   product: Product;
   action?: ReactNode;
+  favoriteAction?: ReactNode;
 }
 
-export function ProductCard({ product, action }: ProductCardProps) {
+export function ProductCard({ product, action, favoriteAction }: ProductCardProps) {
   const sellerName = product.companyName ?? 'Продавец';
   const firstMedia = [...product.media].sort((a, b) => a.sortOrder - b.sortOrder)[0];
 
   return (
     <Card padding="sm" radius="sm" withBorder className={classes.card}>
+      {favoriteAction ? <div className={classes.favoriteAction}>{favoriteAction}</div> : null}
       <Link
         to={`/product/${product.id}`}
         state={{ fromCatalog: true }}
