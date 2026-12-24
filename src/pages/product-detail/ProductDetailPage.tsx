@@ -234,6 +234,7 @@ export function ProductDetailPage() {
           title="Управление карточкой товара"
           editReturnTo={`/product/${product.id}`}
           showOpenCard={false}
+          redirectOnHide
         />
       ) : null}
 

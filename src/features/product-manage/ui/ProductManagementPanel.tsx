@@ -9,6 +9,7 @@ interface ProductManagementPanelProps {
   title?: string;
   editReturnTo?: string;
   showOpenCard?: boolean;
+  redirectOnHide?: boolean;
 }
 
 /**
@@ -22,6 +23,7 @@ export function ProductManagementPanel({
   title = 'Управление товаром',
   editReturnTo,
   showOpenCard = true,
+  redirectOnHide = false,
 }: ProductManagementPanelProps) {
   const productQuery = useManagedProductQuery(scope, productId);
 
@@ -63,6 +65,7 @@ export function ProductManagementPanel({
           product={product}
           editReturnTo={editReturnTo}
           showOpenCard={showOpenCard}
+          redirectOnHide={redirectOnHide}
         />
       </Stack>
     </Paper>

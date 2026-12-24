@@ -2,7 +2,7 @@ import { Button, Group, Modal, Stack, Text, Textarea, Tooltip } from '@mantine/c
 import { notifications } from '@mantine/notifications';
 import axios from 'axios';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   type ManagedProduct,
   type ManagedScope,
@@ -19,6 +19,7 @@ interface ProductActionsProps {
   product: ManagedProduct;
   editReturnTo?: string;
   showOpenCard?: boolean;
+  redirectOnHide?: boolean;
 }
 
 function isConflict(error: unknown): boolean {
@@ -30,7 +31,9 @@ export function ProductActions({
   product,
   editReturnTo,
   showOpenCard = true,
+  redirectOnHide = false,
 }: ProductActionsProps) {
+  const navigate = useNavigate();
   const [deleteOpened, setDeleteOpened] = useState(false);
   const [blockOpened, setBlockOpened] = useState(false);
   const [blockReason, setBlockReason] = useState('');
@@ -78,6 +81,10 @@ export function ProductActions({
                 ? 'Товар больше не виден в каталоге.'
                 : 'Товар снова виден в каталоге.',
           });
+
+          if (nextStatus === 'HIDDEN' && redirectOnHide) {
+            navigate(scope === 'seller' ? '/seller/products' : '/admin/products');
+          }
         },
         onError: (error) => {
           const conflictMessage =
