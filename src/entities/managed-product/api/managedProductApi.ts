@@ -1,4 +1,6 @@
+import { normalizeProduct } from '@/entities/product/model/normalize';
 import {
+  blockProduct,
   createAdminProduct,
   createSellerProduct,
   deleteAdminProduct,
@@ -8,6 +10,7 @@ import {
   listAdminProducts,
   listSellerProducts,
   searchAdminSellers,
+  unblockProduct,
   updateAdminProduct,
   updateAdminProductStatus,
   updateAdminProductStock,
@@ -19,6 +22,7 @@ import type {
   ManagedProduct,
   ManagedProductFilters,
   ManagedProductPage,
+  ManagedProductSort,
   ManagedProductStatus,
   ManagedScope,
   SaveManagedProductInput,
@@ -34,6 +38,7 @@ interface ManagedListParams {
   'f[status]'?: string;
   'f[categoryId]'?: string;
   'f[sellerId]'?: string;
+  sort?: ManagedProductSort;
 }
 
 function buildListParams(
@@ -52,8 +57,26 @@ function buildListParams(
   if (filters.sellerId) {
     params['f[sellerId]'] = filters.sellerId;
   }
+  if (filters.sort) {
+    params.sort = filters.sort;
+  }
 
   return params;
+}
+
+function normalizeManagedProduct(product: ManagedProduct): ManagedProduct {
+  const normalized = normalizeProduct(product);
+  return {
+    ...normalized,
+    favoritesCount: (normalized as { favoritesCount?: number }).favoritesCount ?? 0,
+  };
+}
+
+function normalizeManagedPage(page: ManagedProductPage): ManagedProductPage {
+  return {
+    ...page,
+    items: page.items.map(normalizeManagedProduct),
+  };
 }
 
 /**
@@ -68,15 +91,18 @@ export const managedProductApi = {
     size = PAGE_SIZE
   ): Promise<ManagedProductPage> => {
     const params = buildListParams(filters, page, size);
-    return scope === 'admin' ? listAdminProducts(params) : listSellerProducts(params);
+    const result = scope === 'admin' ? listAdminProducts(params) : listSellerProducts(params);
+    return normalizeManagedPage(await result);
   },
 
   get: async (scope: ManagedScope, id: string): Promise<ManagedProduct> => {
-    return scope === 'admin' ? getAdminProduct(id) : getSellerProduct(id);
+    const product = scope === 'admin' ? getAdminProduct(id) : getSellerProduct(id);
+    return normalizeManagedProduct(await product);
   },
 
   create: async (scope: ManagedScope, input: SaveManagedProductInput): Promise<ManagedProduct> => {
-    return scope === 'admin' ? createAdminProduct(input) : createSellerProduct(input);
+    const product = scope === 'admin' ? createAdminProduct(input) : createSellerProduct(input);
+    return normalizeManagedProduct(await product);
   },
 
   update: async (
@@ -84,7 +110,9 @@ export const managedProductApi = {
     id: string,
     input: SaveManagedProductInput
   ): Promise<ManagedProduct> => {
-    return scope === 'admin' ? updateAdminProduct(id, input) : updateSellerProduct(id, input);
+    const product =
+      scope === 'admin' ? updateAdminProduct(id, input) : updateSellerProduct(id, input);
+    return normalizeManagedProduct(await product);
   },
 
   updateStatus: async (
@@ -92,19 +120,31 @@ export const managedProductApi = {
     id: string,
     status: Extract<ManagedProductStatus, 'ACTIVE' | 'HIDDEN'>
   ): Promise<ManagedProduct> => {
-    return scope === 'admin'
-      ? updateAdminProductStatus(id, { status })
-      : updateSellerProductStatus(id, { status });
+    const product =
+      scope === 'admin'
+        ? updateAdminProductStatus(id, { status })
+        : updateSellerProductStatus(id, { status });
+    return normalizeManagedProduct(await product);
   },
 
   updateStock: async (scope: ManagedScope, id: string, stock: number): Promise<ManagedProduct> => {
-    return scope === 'admin'
-      ? updateAdminProductStock(id, { stock })
-      : updateSellerProductStock(id, { stock });
+    const product =
+      scope === 'admin'
+        ? updateAdminProductStock(id, { stock })
+        : updateSellerProductStock(id, { stock });
+    return normalizeManagedProduct(await product);
   },
 
   remove: async (scope: ManagedScope, id: string): Promise<void> => {
     await (scope === 'admin' ? deleteAdminProduct(id) : deleteSellerProduct(id));
+  },
+
+  block: async (id: string, reason: string): Promise<ManagedProduct> => {
+    return normalizeManagedProduct(await blockProduct(id, { reason }));
+  },
+
+  unblock: async (id: string): Promise<ManagedProduct> => {
+    return normalizeManagedProduct(await unblockProduct(id));
   },
 
   /**

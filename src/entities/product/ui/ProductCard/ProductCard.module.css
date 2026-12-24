@@ -1,8 +1,16 @@
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   transition: border-color 0.15s ease;
+}
+
+.favoriteAction {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
 }
 
 .card:hover {
@@ -41,8 +49,8 @@
   align-items: center;
   justify-content: center;
   aspect-ratio: 4 / 3;
-  background: var(--mantine-color-gray-1);
-  border-bottom: 1px solid var(--mantine-color-gray-2);
+  background: var(--mantine-color-default-hover);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 .imageLabel {
@@ -79,6 +87,12 @@
   font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+.rating {
+  margin-top: 6px;
+  color: var(--mantine-color-dimmed);
+  font-size: 12px;
 }
 
 .seller {

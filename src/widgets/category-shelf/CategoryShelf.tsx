@@ -8,6 +8,7 @@ import {
   useCategoryProductsQuery,
 } from '@/entities/product';
 import { AddToCartButton } from '@/features/add-to-cart';
+import { FavoriteButton } from '@/features/favorite-toggle';
 import classes from './CategoryShelf.module.css';
 
 const SHELF_SIZE = 4;
@@ -48,6 +49,9 @@ export function CategoryShelf({ category }: CategoryShelfProps) {
               <ProductCard
                 key={product.id}
                 product={product}
+                favoriteAction={
+                  <FavoriteButton productId={product.id} initialFavorite={product.isFavorite} />
+                }
                 action={<AddToCartButton product={product} fullWidth />}
               />
             ))}

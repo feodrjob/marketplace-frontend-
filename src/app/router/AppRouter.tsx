@@ -11,6 +11,7 @@ import { SellerRoute } from './SellerRoute';
 const HomePage = lazy(() => import('@/pages/home'));
 const CatalogPage = lazy(() => import('@/pages/catalog'));
 const ProductDetailPage = lazy(() => import('@/pages/product-detail'));
+const FavoritesPage = lazy(() => import('@/pages/favorites'));
 const SellerShopPage = lazy(() => import('@/pages/seller-shop'));
 const CartPage = lazy(() => import('@/pages/cart'));
 const WalletPage = lazy(() => import('@/pages/wallet'));
@@ -28,6 +29,12 @@ const AdminProductsPage = lazy(() => import('@/pages/admin-products'));
 const AdminProductFormPage = lazy(() => import('@/pages/admin-product-form'));
 const AdminOrdersPage = lazy(() => import('@/pages/admin-orders'));
 const AdminOrderDetailPage = lazy(() => import('@/pages/admin-order-detail'));
+const AdminReviewsPage = lazy(() => import('@/pages/admin-reviews'));
+const AdminModerationPage = lazy(() => import('@/pages/admin-moderation'));
+const AdminModerationCasePage = lazy(() => import('@/pages/admin-moderation-case'));
+const AdminUsersPage = lazy(() => import('@/pages/admin-users'));
+const AdminReportsPage = lazy(() => import('@/pages/admin-reports'));
+const SellerModerationCasePage = lazy(() => import('@/pages/seller-moderation-case'));
 const NotFoundPage = lazy(() => import('@/pages/not-found'));
 
 function PageFallback() {
@@ -61,6 +68,7 @@ export function AppRouter() {
           </Route>
 
           <Route element={<BuyerRoute />}>
+            <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/wallet" element={<WalletPage />} />
             <Route path="/orders" element={<OrdersPage />} />
             <Route path="/orders/:id" element={<OrderDetailPage />} />
@@ -72,12 +80,18 @@ export function AppRouter() {
             <Route path="/seller/products/:id/edit" element={<SellerProductFormPage />} />
             <Route path="/seller/orders" element={<SellerOrdersPage />} />
             <Route path="/seller/orders/:id" element={<SellerOrderDetailPage />} />
+            <Route path="/seller/moderation/:caseId" element={<SellerModerationCasePage />} />
           </Route>
 
           <Route element={<AdminRoute />}>
             <Route path="/admin/products" element={<AdminProductsPage />} />
             <Route path="/admin/products/new" element={<AdminProductFormPage />} />
             <Route path="/admin/products/:id/edit" element={<AdminProductFormPage />} />
+            <Route path="/admin/moderation" element={<AdminModerationPage />} />
+            <Route path="/admin/moderation/:caseId" element={<AdminModerationCasePage />} />
+            <Route path="/admin/reviews" element={<AdminReviewsPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+            <Route path="/admin/reports" element={<AdminReportsPage />} />
             <Route path="/admin/orders" element={<AdminOrdersPage />} />
             <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
           </Route>

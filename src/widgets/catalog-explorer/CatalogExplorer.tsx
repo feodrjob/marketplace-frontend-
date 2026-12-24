@@ -28,6 +28,8 @@ import {
 } from '@/entities/product';
 import { useCatalogSellersQuery } from '@/entities/seller';
 import { AddToCartButton } from '@/features/add-to-cart';
+import { FavoriteButton } from '@/features/favorite-toggle';
+import { SearchSuggestionsInput } from '@/features/product-search-suggestions';
 import { getErrorMessage } from '@/shared/lib';
 import classes from './CatalogExplorer.module.css';
 
@@ -51,7 +53,15 @@ const INITIAL_FILTERS: ProductFilters = {
   sellerId: '',
 };
 
-const SORT_VALUES = new Set(['', 'createdAt,desc', 'createdAt,asc', 'price,asc', 'price,desc']);
+const SORT_VALUES = new Set([
+  '',
+  'createdAt,desc',
+  'createdAt,asc',
+  'price,asc',
+  'price,desc',
+  'rating,desc',
+  'rating,asc',
+]);
 
 function digits(value: string | null): string {
   return (value ?? '').replace(/\D/g, '');
@@ -208,6 +218,8 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
       { value: 'createdAt,asc', label: 'Сначала старые' },
       { value: 'price,asc', label: 'Сначала дешевле' },
       { value: 'price,desc', label: 'Сначала дороже' },
+      { value: 'rating,desc', label: 'Сначала с высоким рейтингом' },
+      { value: 'rating,asc', label: 'Сначала с низким рейтингом' },
     ],
     [filters.q]
   );
@@ -261,19 +273,11 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
     <Stack gap={24}>
       <Paper className={classes.filtersCard} radius="sm" withBorder p="md">
         <SimpleGrid cols={{ base: 1, sm: 2, lg: sellerId ? 4 : 5 }} spacing="md">
-          <TextInput
+          <SearchSuggestionsInput
             label="Поиск"
-            size="sm"
             placeholder="Название или описание"
-            rightSection={
-              form.values.q ? (
-                <CloseButton
-                  aria-label="Очистить поиск"
-                  onClick={() => form.setFieldValue('q', '')}
-                />
-              ) : null
-            }
-            {...form.getInputProps('q')}
+            value={form.values.q}
+            onChange={(value) => form.setFieldValue('q', value)}
           />
 
           <Select
@@ -407,6 +411,9 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
               <ProductCard
                 key={product.id}
                 product={product}
+                favoriteAction={
+                  <FavoriteButton productId={product.id} initialFavorite={product.isFavorite} />
+                }
                 action={<AddToCartButton product={product} fullWidth />}
               />
             ))}

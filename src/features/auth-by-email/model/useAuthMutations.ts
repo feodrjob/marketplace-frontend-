@@ -9,7 +9,13 @@ import {
   useRegisterBuyer,
   useRegisterSeller,
 } from '@/shared/api/generated/auth';
-import { getErrorMessage, getValidationErrors } from '@/shared/lib';
+import {
+  clearBanNotice,
+  getBanDetails,
+  getErrorMessage,
+  getValidationErrors,
+  saveBanNotice,
+} from '@/shared/lib';
 
 export function useLoginMutation() {
   const queryClient = useQueryClient();
@@ -17,11 +23,23 @@ export function useLoginMutation() {
   return useLogin({
     mutation: {
       onSuccess: (data) => {
+        clearBanNotice();
         setAccessToken(data.accessToken);
         queryClient.setQueryData(getGetCurrentUserQueryKey(), data.user);
       },
       onError: (error) => {
         if (getValidationErrors(error)) {
+          return;
+        }
+        const ban = getBanDetails(error);
+        if (ban) {
+          saveBanNotice(ban);
+          notifications.show({
+            color: 'red',
+            autoClose: 10000,
+            title: 'Аккаунт заблокирован',
+            message: `Причина: ${ban.reason}`,
+          });
           return;
         }
         notifications.show({

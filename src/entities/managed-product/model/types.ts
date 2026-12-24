@@ -1,4 +1,5 @@
 import type {
+  ListSellerProductsParams,
   ManagedProductPageResponse,
   ManagedProductResponse,
   SaveProductRequest,
@@ -6,6 +7,8 @@ import type {
 } from '@/shared/api/generated/catalog';
 
 export type ManagedProductStatus = ManagedProductResponse['status'];
+
+export type ManagedProductSort = NonNullable<ListSellerProductsParams['sort']>;
 
 export type ManagedScope = 'seller' | 'admin';
 
@@ -18,6 +21,7 @@ export interface ManagedProductFilters {
   status: ManagedProductStatus | 'ALL';
   categoryId: string;
   sellerId: string;
+  sort?: ManagedProductSort | '';
 }
 
 export type SaveManagedProductInput = SaveProductRequest;
