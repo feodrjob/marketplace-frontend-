@@ -18,13 +18,19 @@ interface ProductActionsProps {
   scope: ManagedScope;
   product: ManagedProduct;
   editReturnTo?: string;
+  showOpenCard?: boolean;
 }
 
 function isConflict(error: unknown): boolean {
   return axios.isAxiosError(error) && error.response?.status === 409;
 }
 
-export function ProductActions({ scope, product, editReturnTo }: ProductActionsProps) {
+export function ProductActions({
+  scope,
+  product,
+  editReturnTo,
+  showOpenCard = true,
+}: ProductActionsProps) {
   const [deleteOpened, setDeleteOpened] = useState(false);
   const [blockOpened, setBlockOpened] = useState(false);
   const [blockReason, setBlockReason] = useState('');
@@ -54,6 +60,7 @@ export function ProductActions({ scope, product, editReturnTo }: ProductActionsP
   const publishBlocked = product.status === 'HIDDEN' && product.stock <= 0;
   const canEdit = !(scope === 'seller' && product.status === 'BLOCKED');
   const canResubmit = scope === 'seller' && product.status === 'REJECTED';
+  const canOpenCard = showOpenCard && product.status === 'ACTIVE';
 
   const handleToggleStatus = () => {
     if (!canToggleStatus) {
@@ -197,6 +204,21 @@ export function ProductActions({ scope, product, editReturnTo }: ProductActionsP
             px="md"
           >
             Редактировать
+          </Button>
+        ) : null}
+
+        {canOpenCard ? (
+          <Button
+            component={Link}
+            to={`/product/${product.id}`}
+            target="_blank"
+            rel="noreferrer"
+            variant="subtle"
+            size="sm"
+            h={44}
+            px="md"
+          >
+            Открыть карточку
           </Button>
         ) : null}
 

@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
+import { Alert, Anchor, Button, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import type { ManagedProduct, ManagedScope } from '@/entities/managed-product';
 import { Formatter, getErrorMessage } from '@/shared/lib';
@@ -30,9 +30,23 @@ function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedP
       <Stack gap="sm">
         <Group justify="space-between" align="flex-start" gap="md" wrap="nowrap">
           <div style={{ minWidth: 0 }}>
-            <Text fz={15} fw={600} style={{ overflowWrap: 'anywhere' }}>
-              {product.title}
-            </Text>
+            {product.status === 'ACTIVE' ? (
+              <Anchor
+                component={Link}
+                to={`/product/${product.id}`}
+                c="inherit"
+                underline="hover"
+                fz={15}
+                fw={600}
+                style={{ overflowWrap: 'anywhere' }}
+              >
+                {product.title}
+              </Anchor>
+            ) : (
+              <Text fz={15} fw={600} style={{ overflowWrap: 'anywhere' }}>
+                {product.title}
+              </Text>
+            )}
             <Text fz={12} c="dimmed" mt={2} style={{ overflowWrap: 'anywhere' }}>
               {product.categoryName} · {Formatter.price(product.price)}
               {' · '}
