@@ -1,4 +1,4 @@
-import { Button, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
+import { Alert, Anchor, Button, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import type { ManagedProduct, ManagedScope } from '@/entities/managed-product';
 import { Formatter, getErrorMessage } from '@/shared/lib';
@@ -26,17 +26,36 @@ function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedP
   const seller = product.companyName ?? product.sellerId;
 
   return (
-    <Paper p="md" radius="sm" withBorder bg="white">
+    <Paper p="md" radius="sm" withBorder bg="var(--mantine-color-body)">
       <Stack gap="sm">
         <Group justify="space-between" align="flex-start" gap="md" wrap="nowrap">
           <div style={{ minWidth: 0 }}>
-            <Text fz={15} fw={600} style={{ overflowWrap: 'anywhere' }}>
-              {product.title}
-            </Text>
+            {product.status === 'ACTIVE' ? (
+              <Anchor
+                component={Link}
+                to={`/product/${product.id}`}
+                c="inherit"
+                underline="hover"
+                fz={15}
+                fw={600}
+                style={{ overflowWrap: 'anywhere' }}
+              >
+                {product.title}
+              </Anchor>
+            ) : (
+              <Text fz={15} fw={600} style={{ overflowWrap: 'anywhere' }}>
+                {product.title}
+              </Text>
+            )}
             <Text fz={12} c="dimmed" mt={2} style={{ overflowWrap: 'anywhere' }}>
               {product.categoryName} · {Formatter.price(product.price)}
               {' · '}
               {product.stock > 0 ? `В наличии: ${product.stock} шт.` : 'Нет в наличии'}
+              {' · '}В избранном: {Formatter.number(product.favoritesCount)}
+              {' · '}
+              {product.reviewsCount > 0
+                ? `★ ${product.ratingAvg.toFixed(1)} (${Formatter.reviews(product.reviewsCount)})`
+                : 'Нет отзывов'}
               {scope === 'admin' ? ` · ${seller}` : ''} · от {Formatter.date(product.createdAt)}
             </Text>
           </div>
@@ -47,6 +66,38 @@ function ProductRow({ scope, product }: { scope: ManagedScope; product: ManagedP
           <Text fz={13} c="dimmed" lineClamp={2} style={{ overflowWrap: 'anywhere' }}>
             {product.description}
           </Text>
+        ) : null}
+
+        {product.status === 'BLOCKED' && product.blockedReason ? (
+          <Alert color="red" radius="sm" p="xs">
+            Причина блокировки: {product.blockedReason}
+          </Alert>
+        ) : null}
+
+        {product.moderationComment &&
+        (product.status === 'REJECTED' || product.status === 'PENDING_MODERATION') ? (
+          <Alert color="yellow" radius="sm" p="xs">
+            Комментарий модератора: {product.moderationComment}
+          </Alert>
+        ) : null}
+
+        {product.moderationCaseId ? (
+          <Group gap="xs">
+            <Button
+              component={Link}
+              to={
+                scope === 'seller'
+                  ? `/seller/moderation/${product.moderationCaseId}`
+                  : `/admin/moderation/${product.moderationCaseId}`
+              }
+              variant="subtle"
+              size="sm"
+              h={36}
+              px={8}
+            >
+              {scope === 'seller' ? 'Замечания модератора' : 'Открыть заявку модерации'}
+            </Button>
+          </Group>
         ) : null}
 
         {product.status !== 'ARCHIVED' ? (

@@ -28,6 +28,7 @@
 }
 
 .image {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -35,9 +36,23 @@
   min-width: 0;
   aspect-ratio: 4 / 3;
   max-height: 360px;
-  background: var(--mantine-color-gray-1);
-  border: 1px solid var(--mantine-color-gray-2);
+  padding: 0;
+  overflow: hidden;
+  background: var(--mantine-color-default-hover);
+  border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
+}
+
+.playBadge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 42px;
+  pointer-events: none;
 }
 
 .imageSkeleton {
@@ -174,6 +189,7 @@
 }
 
 .thumb {
+  position: relative;
   width: 64px;
   height: 64px;
   flex: 0 0 auto;
@@ -181,8 +197,20 @@
   overflow: hidden;
   border: 1px solid var(--mantine-color-gray-3);
   border-radius: var(--mantine-radius-sm);
-  background: #fff;
+  background: var(--mantine-color-body);
   cursor: pointer;
+}
+
+.thumbVideoBadge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 18px;
+  pointer-events: none;
 }
 
 .thumb:hover {
@@ -235,7 +263,7 @@
 .buyAction {
   margin-top: 12px;
   display: flex;
-  max-width: 260px;
+  max-width: 320px;
 }
 
 @media (max-width: 767px) {

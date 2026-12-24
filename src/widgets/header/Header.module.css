@@ -1,7 +1,7 @@
 .header {
   height: 52px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e9ecef;
+  background-color: var(--mantine-color-body);
+  border-bottom: 1px solid var(--mantine-color-default-border);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -46,7 +46,7 @@
   padding: 0 12px;
   border-radius: 4px;
   text-decoration: none;
-  color: #4b5563;
+  color: var(--mantine-color-dimmed);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
@@ -56,8 +56,8 @@
 }
 
 .link:hover {
-  background-color: #f3f4f6;
-  color: #111827;
+  background-color: var(--mantine-color-default-hover);
+  color: var(--mantine-color-text);
 }
 
 .link:focus-visible,
@@ -74,12 +74,12 @@
 }
 
 .linkActive {
-  background-color: #e0edfe;
+  background-color: var(--mantine-color-brandBlue-light);
   color: #085fc6;
 }
 
 .linkActive:hover {
-  background-color: #e0edfe;
+  background-color: var(--mantine-color-brandBlue-light);
   color: #085fc6;
 }
 
@@ -104,7 +104,7 @@
 }
 
 .userLink:hover {
-  background-color: #f3f4f6;
+  background-color: var(--mantine-color-default-hover);
 }
 
 .userName {
@@ -126,7 +126,7 @@
 }
 
 .balanceLink:hover {
-  background-color: #f0f6ff;
+  background-color: var(--mantine-color-brandBlue-light);
 }
 
 .bonusText {

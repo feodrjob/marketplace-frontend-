@@ -3,6 +3,7 @@ export type {
   ManagedProduct,
   ManagedProductFilters,
   ManagedProductPage,
+  ManagedProductSort,
   ManagedProductStatus,
   ManagedScope,
   SaveManagedProductInput,
@@ -10,8 +11,10 @@ export type {
   SellerSelectOption,
 } from './model/types';
 export {
+  useBlockManagedProductMutation,
   useCreateManagedProductMutation,
   useDeleteManagedProductMutation,
+  useUnblockManagedProductMutation,
   useUpdateManagedProductMutation,
   useUpdateManagedProductStatusMutation,
   useUpdateManagedProductStockMutation,

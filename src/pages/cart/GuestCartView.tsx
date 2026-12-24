@@ -2,7 +2,7 @@ import { ActionIcon, Button, Paper, Skeleton, Stack, Text, Title } from '@mantin
 import { useQueries } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { guestCartStore, useGuestCart } from '@/entities/cart';
-import { ProductImage } from '@/entities/product';
+import { ProductMedia } from '@/entities/product';
 import { getCatalogProduct, getGetCatalogProductQueryKey } from '@/shared/api/generated/catalog';
 import { Formatter } from '@/shared/lib';
 import classes from './Cart.module.css';
@@ -83,16 +83,17 @@ export function GuestCartView() {
         <Stack gap="sm">
           {items.map((item, index) => {
             const product = productQueries[index]?.data;
-            const firstImage = product
-              ? [...product.images].sort((a, b) => a.sortOrder - b.sortOrder)[0]
+            const firstMedia = product
+              ? [...product.media].sort((a, b) => a.sortOrder - b.sortOrder)[0]
               : undefined;
 
             return (
               <Paper key={item.productId} p="md" radius="sm" withBorder>
                 <div className={classes.item}>
                   <div className={classes.image}>
-                    <ProductImage
-                      mediaId={firstImage?.mediaId}
+                    <ProductMedia
+                      item={firstMedia}
+                      variant="thumb"
                       alt={product?.title ?? 'Товар'}
                       className={classes.imageImg}
                       fallbackClassName={classes.imageFallback}

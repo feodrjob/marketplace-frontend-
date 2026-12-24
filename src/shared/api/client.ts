@@ -1,5 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { ELocalKey, ENV } from '@/shared/config';
+import { getBanDetails, saveBanNotice } from '@/shared/lib/ban';
 
 /**
  * Хранение access-токена в localStorage для мгновенного восстановления сессии при F5.
@@ -70,6 +71,10 @@ export function refreshAccessToken(): Promise<string | null> {
           axios.isAxiosError(error) &&
           (error.response?.status === 401 || error.response?.status === 403)
         ) {
+          const ban = getBanDetails(error);
+          if (ban) {
+            saveBanNotice(ban);
+          }
           setAccessToken(null);
         }
         return null;

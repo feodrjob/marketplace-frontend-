@@ -25,7 +25,7 @@ export function AuthCardLayout({
         {subtitle}
       </Text>
 
-      <Paper p={24} radius="sm" withBorder mt={20} bg="white">
+      <Paper p={24} radius="sm" withBorder mt={20} bg="var(--mantine-color-body)">
         {children}
         {footer}
       </Paper>

@@ -13,8 +13,8 @@
 }
 
 .header {
-  background-color: #ffffff;
-  border: 1px solid #e9ecef;
+  background-color: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
   border-radius: 4px;
   padding: 16px;
 }
@@ -22,7 +22,7 @@
 .title {
   font-size: 22px;
   font-weight: 600;
-  color: #111827;
+  color: var(--mantine-color-text);
   overflow-wrap: anywhere;
 }
 
@@ -30,7 +30,7 @@
   margin-top: 6px;
   font-size: 14px;
   line-height: 1.5;
-  color: #4b5563;
+  color: var(--mantine-color-dimmed);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 export function NotFoundPage() {
   return (
     <Container size={460} my={60} ta="center">
-      <Paper p={32} radius="sm" withBorder bg="white">
+      <Paper p={32} radius="sm" withBorder bg="var(--mantine-color-body)">
         <Stack align="center" gap={12}>
           <Text fz={36} fw={600} c="brandBlue.6" lh={1}>
             404

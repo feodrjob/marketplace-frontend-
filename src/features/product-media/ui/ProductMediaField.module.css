@@ -14,8 +14,8 @@
   align-items: center;
   justify-content: center;
   aspect-ratio: 1;
-  background: var(--mantine-color-gray-1);
-  border-bottom: 1px solid var(--mantine-color-gray-2);
+  background: var(--mantine-color-default-hover);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 .thumbImage {
@@ -28,6 +28,12 @@
 .mainBadge {
   position: absolute;
   top: 6px;
+  left: 6px;
+}
+
+.videoBadge {
+  position: absolute;
+  bottom: 6px;
   left: 6px;
 }
 
@@ -46,7 +52,7 @@
   padding: 8px;
   border: 1px dashed var(--mantine-color-gray-4);
   border-radius: var(--mantine-radius-sm);
-  background: #fff;
+  background: var(--mantine-color-body);
   color: var(--mantine-color-dimmed);
   font: inherit;
   cursor: pointer;

@@ -65,9 +65,48 @@ export function SellerProductFormPage() {
     );
   }
 
+  if (product?.status === 'BLOCKED') {
+    return (
+      <Stack gap={20} maw={720}>
+        {header}
+        <Alert color="red" radius="sm" title="Товар заблокирован администратором">
+          <Stack gap="sm" align="flex-start">
+            <Text fz={13}>
+              {product.blockedReason ?? 'Товар скрыт с витрины до решения администратора.'}
+            </Text>
+            <Button component={Link} to="/seller/products" variant="default" h={44}>
+              Вернуться к товарам
+            </Button>
+          </Stack>
+        </Alert>
+      </Stack>
+    );
+  }
+
   return (
     <Stack gap={20} maw={720}>
       {header}
+      {product?.status === 'REJECTED' ? (
+        <Alert color="yellow" radius="sm" title="Товар отклонён модератором">
+          <Stack gap="xs">
+            <Text fz={13}>
+              {product.moderationComment ??
+                'Исправьте замечания модератора. После сохранения товар автоматически отправится на повторную модерацию.'}
+            </Text>
+            {product.moderationCaseId ? (
+              <Button
+                component={Link}
+                to={`/seller/moderation/${product.moderationCaseId}`}
+                variant="default"
+                h={40}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                Открыть замечания модератора
+              </Button>
+            ) : null}
+          </Stack>
+        </Alert>
+      ) : null}
       <ProductForm scope="seller" mode={mode} product={product} />
     </Stack>
   );

@@ -1,4 +1,5 @@
 import {
+  Alert,
   Badge,
   Button,
   Container,
@@ -50,7 +51,7 @@ export function ProfilePage() {
         Данные вашего аккаунта
       </Text>
 
-      <Paper p={24} radius="sm" withBorder mt={20} bg="white">
+      <Paper p={24} radius="sm" withBorder mt={20} bg="var(--mantine-color-body)">
         <Group justify="space-between" mb="md">
           <Text fw={600} fz={15}>
             Профиль
@@ -61,6 +62,22 @@ export function ProfilePage() {
         </Group>
 
         <Divider mb="md" />
+
+        {user.restrictions && user.restrictions.length > 0 ? (
+          <Alert color="red" radius="sm" mb="md" title="Активные ограничения">
+            <Stack gap={4}>
+              {user.restrictions.map((restriction) => (
+                <Text key={restriction.id} fz={13}>
+                  {restriction.type === 'LOGIN' ? 'Бан аккаунта' : 'Запрет отзывов'}:{' '}
+                  {restriction.reason}
+                  {restriction.expiresAt
+                    ? ` (до ${Formatter.dateTime(restriction.expiresAt)})`
+                    : ' (бессрочно)'}
+                </Text>
+              ))}
+            </Stack>
+          </Alert>
+        ) : null}
 
         <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs" verticalSpacing="sm" mb="lg">
           {user.fullName && (
@@ -161,6 +178,9 @@ export function ProfilePage() {
             <Button component={Link} to="/orders" color="brandBlue" fullWidth radius="sm" h={44}>
               Мои заказы
             </Button>
+            <Button component={Link} to="/favorites" variant="default" fullWidth radius="sm" h={44}>
+              Избранное
+            </Button>
             <Button component={Link} to="/wallet" variant="default" fullWidth radius="sm" h={44}>
               Кошелёк
             </Button>
@@ -206,13 +226,53 @@ export function ProfilePage() {
           <Stack gap="sm" mb="sm">
             <Button
               component={Link}
-              to="/admin/products"
+              to="/admin/moderation"
               color="brandBlue"
               fullWidth
               radius="sm"
               h={44}
             >
-              Модерация товаров
+              Очередь модерации
+            </Button>
+            <Button
+              component={Link}
+              to="/admin/products"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Товары
+            </Button>
+            <Button
+              component={Link}
+              to="/admin/reviews"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Отзывы
+            </Button>
+            <Button
+              component={Link}
+              to="/admin/reports"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Жалобы
+            </Button>
+            <Button
+              component={Link}
+              to="/admin/users"
+              variant="default"
+              fullWidth
+              radius="sm"
+              h={44}
+            >
+              Пользователи
             </Button>
             <Button
               component={Link}

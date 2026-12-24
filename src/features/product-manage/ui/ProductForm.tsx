@@ -3,7 +3,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   type ManagedProduct,
   type ManagedScope,
@@ -13,8 +13,13 @@ import {
   useUpdateManagedProductMutation,
 } from '@/entities/managed-product';
 import { deleteMediaSilently } from '@/entities/media';
+import { useResubmitProductModerationMutation } from '@/entities/moderation';
 import { getCategoryIdGroups, useCategoriesQuery } from '@/entities/product';
-import { ProductImagesField } from '@/features/product-images';
+import {
+  MAX_PRODUCT_MEDIA,
+  ProductMediaField,
+  type ProductMediaPreviewMeta,
+} from '@/features/product-media';
 import { getErrorMessage, getValidationErrors } from '@/shared/lib';
 import { adminProductFormSchema, type ProductFormValues, productFormSchema } from '../model/schema';
 
@@ -26,14 +31,18 @@ interface ProductFormProps {
 
 export function ProductForm({ scope, mode, product }: ProductFormProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = (location.state as { returnTo?: string } | null)?.returnTo;
   const isAdmin = scope === 'admin';
   const requireSeller = isAdmin && mode === 'create';
   const listPath = scope === 'seller' ? '/seller/products' : '/admin/products';
+  const successPath = returnTo ?? listPath;
 
   const categoriesQuery = useCategoriesQuery(true);
   const sellerOptionsQuery = useSellerOptionsQuery(requireSeller);
   const createMutation = useCreateManagedProductMutation(scope);
   const updateMutation = useUpdateManagedProductMutation(scope);
+  const resubmitMutation = useResubmitProductModerationMutation();
 
   const categoryOptions = useMemo(() => {
     const groups = categoriesQuery.data ? getCategoryIdGroups(categoriesQuery.data) : [];
@@ -61,13 +70,29 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
     validate: zod4Resolver(requireSeller ? adminProductFormSchema : productFormSchema),
   });
 
-  const isPending = createMutation.isPending || updateMutation.isPending;
-  const [imagesBusy, setImagesBusy] = useState(false);
-  const [imageIds, setImageIds] = useState<string[]>(() =>
+  const isPending =
+    createMutation.isPending || updateMutation.isPending || resubmitMutation.isPending;
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const [mediaIds, setMediaIds] = useState<string[]>(() =>
     product
-      ? [...product.images].sort((a, b) => a.sortOrder - b.sortOrder).map((image) => image.mediaId)
+      ? [...product.media]
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((item) => item.mediaId)
+          .slice(0, MAX_PRODUCT_MEDIA)
       : []
   );
+  const mediaMeta = useMemo<Record<string, ProductMediaPreviewMeta>>(() => {
+    const meta: Record<string, ProductMediaPreviewMeta> = {};
+    for (const item of product?.media ?? []) {
+      meta[item.mediaId] = {
+        kind: item.kind,
+        contentType: item.contentType,
+        posterUrl: item.posterUrl,
+        variants: item.variants,
+      };
+    }
+    return meta;
+  }, [product?.media]);
   const newMediaIdsRef = useRef<Set<string>>(new Set());
   const savedRef = useRef(false);
 
@@ -114,34 +139,89 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
       price: Number(values.price),
       stock: Number(values.stock),
       description: values.description.trim() || undefined,
-      imageIds,
+      mediaIds,
       ...(requireSeller ? { sellerId: values.sellerId.trim() } : {}),
     };
 
-    const options = {
-      onSuccess: (saved: ManagedProduct) => {
-        savedRef.current = true;
-        const isHidden = saved.status === 'HIDDEN';
+    const notifySaved = (saved: ManagedProduct) => {
+      const isHidden = saved.status === 'HIDDEN';
 
-        notifications.show({
-          color: isHidden ? 'yellow' : 'green',
-          title:
-            mode === 'create'
+      notifications.show({
+        color:
+          saved.status === 'PENDING_MODERATION'
+            ? 'blue'
+            : isHidden || saved.status === 'REJECTED' || saved.status === 'BLOCKED'
+              ? 'yellow'
+              : 'green',
+        title:
+          saved.status === 'PENDING_MODERATION'
+            ? mode === 'create'
+              ? 'Товар отправлен на модерацию'
+              : 'Изменения отправлены на модерацию'
+            : mode === 'create'
               ? isHidden
                 ? 'Товар создан, но скрыт'
                 : 'Товар создан'
               : isHidden
                 ? 'Изменения сохранены, товар скрыт'
                 : 'Изменения сохранены',
-          message: isHidden
-            ? saved.stock === 0
-              ? `«${saved.title}» сохранён со статусом «Скрыт»: остаток на складе 0 шт. Укажите остаток и опубликуйте товар.`
-              : `«${saved.title}» сохранён со статусом «Скрыт» и не показан в каталоге, пока вы его не опубликуете.`
-            : mode === 'create'
-              ? `«${saved.title}» опубликован в каталоге.`
-              : `«${saved.title}» обновлён.`,
-        });
-        navigate(listPath);
+        message:
+          saved.status === 'PENDING_MODERATION'
+            ? `«${saved.title}» появится в каталоге после проверки модератором.`
+            : saved.status === 'BLOCKED'
+              ? (saved.blockedReason ?? `«${saved.title}» заблокирован администратором.`)
+              : saved.status === 'REJECTED'
+                ? (saved.moderationComment ??
+                  `«${saved.title}» отклонён модератором. Исправьте замечания и отправьте на повторную проверку.`)
+                : isHidden
+                  ? saved.stock === 0
+                    ? `«${saved.title}» сохранён со статусом «Скрыт»: остаток на складе 0 шт. Укажите остаток и опубликуйте товар.`
+                    : `«${saved.title}» сохранён со статусом «Скрыт» и не показан в каталоге, пока вы его не опубликуете.`
+                  : mode === 'create'
+                    ? `«${saved.title}» опубликован в каталоге.`
+                    : `«${saved.title}» обновлён.`,
+      });
+      navigate(successPath);
+    };
+
+    const options = {
+      onSuccess: (saved: ManagedProduct) => {
+        savedRef.current = true;
+        const shouldResubmit =
+          scope === 'seller' &&
+          mode === 'edit' &&
+          product?.status === 'REJECTED' &&
+          saved.status === 'REJECTED';
+
+        if (shouldResubmit) {
+          resubmitMutation.mutate(
+            { productId: saved.id },
+            {
+              onSuccess: () => {
+                notifications.show({
+                  color: 'blue',
+                  title: 'Товар отправлен на повторную модерацию',
+                  message: `«${saved.title}» снова ожидает проверки модератора.`,
+                });
+                navigate(successPath);
+              },
+              onError: (error) => {
+                notifications.show({
+                  color: 'yellow',
+                  title: 'Изменения сохранены, но отправить на модерацию не удалось',
+                  message: getErrorMessage(
+                    error,
+                    'Попробуйте отправить товар на модерацию из списка товаров.'
+                  ),
+                });
+                navigate(successPath);
+              },
+            }
+          );
+          return;
+        }
+
+        notifySaved(saved);
       },
       onError: showError,
     };
@@ -267,19 +347,20 @@ export function ProductForm({ scope, mode, product }: ProductFormProps) {
           />
         ) : null}
 
-        <ProductImagesField
-          value={imageIds}
-          onChange={setImageIds}
+        <ProductMediaField
+          value={mediaIds}
+          onChange={setMediaIds}
+          mediaMeta={mediaMeta}
           onNewMediaIdsChange={handleNewMediaIdsChange}
-          onBusyChange={setImagesBusy}
+          onBusyChange={setMediaBusy}
           disabled={isPending}
         />
 
         <Group justify="flex-end" gap="sm">
-          <Button component={Link} to={listPath} variant="default" h={44}>
+          <Button component={Link} to={successPath} variant="default" h={44}>
             Отмена
           </Button>
-          <Button type="submit" color="brandBlue" h={44} loading={isPending} disabled={imagesBusy}>
+          <Button type="submit" color="brandBlue" h={44} loading={isPending} disabled={mediaBusy}>
             {mode === 'create' ? 'Создать товар' : 'Сохранить изменения'}
           </Button>
         </Group>

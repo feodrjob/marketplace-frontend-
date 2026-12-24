@@ -4,20 +4,22 @@ import { Link } from 'react-router-dom';
 import { Formatter } from '@/shared/lib';
 import { isProductNew } from '../../model/product';
 import type { Product } from '../../model/types';
-import { ProductImage } from '../ProductImage';
+import { ProductMedia } from '../ProductMedia';
 import classes from './ProductCard.module.css';
 
 interface ProductCardProps {
   product: Product;
   action?: ReactNode;
+  favoriteAction?: ReactNode;
 }
 
-export function ProductCard({ product, action }: ProductCardProps) {
+export function ProductCard({ product, action, favoriteAction }: ProductCardProps) {
   const sellerName = product.companyName ?? 'Продавец';
-  const firstImage = [...product.images].sort((a, b) => a.sortOrder - b.sortOrder)[0];
+  const firstMedia = [...product.media].sort((a, b) => a.sortOrder - b.sortOrder)[0];
 
   return (
     <Card padding="sm" radius="sm" withBorder className={classes.card}>
+      {favoriteAction ? <div className={classes.favoriteAction}>{favoriteAction}</div> : null}
       <Link
         to={`/product/${product.id}`}
         state={{ fromCatalog: true }}
@@ -25,8 +27,9 @@ export function ProductCard({ product, action }: ProductCardProps) {
       >
         <Card.Section className={classes.imageSection}>
           <div className={classes.image}>
-            <ProductImage
-              mediaId={firstImage?.mediaId}
+            <ProductMedia
+              item={firstMedia}
+              variant="card"
               alt={product.title}
               className={classes.imageImg}
               fallbackClassName={classes.imageLabel}
@@ -69,6 +72,11 @@ export function ProductCard({ product, action }: ProductCardProps) {
           {product.description}
         </Text>
       ) : null}
+      <Text className={classes.rating}>
+        {product.reviewsCount > 0
+          ? `★ ${product.ratingAvg.toFixed(1)} · ${Formatter.reviews(product.reviewsCount)}`
+          : 'Нет отзывов'}
+      </Text>
       <Link to={`/sellers/${product.sellerId}`} className={classes.seller}>
         <Text component="span" lineClamp={1}>
           {sellerName}

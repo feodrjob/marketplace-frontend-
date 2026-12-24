@@ -1,18 +1,34 @@
 import { Button, Group, Paper, Select, SimpleGrid } from '@mantine/core';
-import type { ManagedProductStatus, SellerSelectOption } from '@/entities/managed-product';
+import type {
+  ManagedProductSort,
+  ManagedProductStatus,
+  SellerSelectOption,
+} from '@/entities/managed-product';
 import type { CategoryGroup } from '@/entities/product';
 
 const STATUS_OPTIONS = [
   { value: 'ALL', label: 'Все статусы' },
+  { value: 'PENDING_MODERATION', label: 'На модерации' },
   { value: 'ACTIVE', label: 'Активные' },
   { value: 'HIDDEN', label: 'Скрытые' },
+  { value: 'REJECTED', label: 'Отклонённые' },
+  { value: 'BLOCKED', label: 'Заблокированные' },
   { value: 'ARCHIVED', label: 'Архив' },
+];
+
+const SORT_OPTIONS: Array<{ value: ManagedProductSort | ''; label: string }> = [
+  { value: '', label: 'Сначала новые' },
+  { value: 'createdAt,asc', label: 'Сначала старые' },
+  { value: 'rating,desc', label: 'С высоким рейтингом' },
+  { value: 'rating,asc', label: 'С низким рейтингом' },
+  { value: 'favoritesCount,desc', label: 'Больше в избранном' },
 ];
 
 interface ProductFiltersProps {
   status: ManagedProductStatus | 'ALL';
   categoryId: string;
   sellerId: string;
+  sort: ManagedProductSort | '';
   categories: CategoryGroup[];
   sellers: SellerSelectOption[];
   showSeller: boolean;
@@ -22,6 +38,7 @@ interface ProductFiltersProps {
     status?: ManagedProductStatus | 'ALL';
     categoryId?: string;
     sellerId?: string;
+    sort?: ManagedProductSort | '';
   }) => void;
   onReset: () => void;
 }
@@ -30,6 +47,7 @@ export function ProductFilters({
   status,
   categoryId,
   sellerId,
+  sort,
   categories,
   sellers,
   showSeller,
@@ -42,8 +60,8 @@ export function ProductFilters({
   const sellerOptions = [{ value: 'all', label: 'Все продавцы' }, ...sellers];
 
   return (
-    <Paper p="md" radius="sm" withBorder bg="white">
-      <SimpleGrid cols={{ base: 1, sm: showSeller ? 3 : 2 }} spacing="md">
+    <Paper p="md" radius="sm" withBorder bg="var(--mantine-color-body)">
+      <SimpleGrid cols={{ base: 1, sm: 2, lg: showSeller ? 4 : 3 }} spacing="md">
         <Select
           label="Статус"
           size="sm"
@@ -80,6 +98,15 @@ export function ProductFilters({
             onChange={(value) => onChange({ sellerId: value === 'all' ? '' : (value ?? '') })}
           />
         ) : null}
+
+        <Select
+          label="Сортировка"
+          size="sm"
+          allowDeselect={false}
+          data={SORT_OPTIONS}
+          value={sort}
+          onChange={(value) => onChange({ sort: (value ?? '') as ManagedProductSort | '' })}
+        />
       </SimpleGrid>
 
       <Group justify="flex-end" gap={0} mt={4}>

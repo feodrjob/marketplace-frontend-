@@ -29,6 +29,7 @@ export function AdminProductsPage() {
       status: state.status,
       categoryId: categoryIdFilter,
       sellerId: state.sellerId,
+      sort: state.sort,
     },
     state.page
   );
@@ -37,14 +38,18 @@ export function AdminProductsPage() {
     ? getCategoryIdFilterGroups(categoriesQuery.data)
     : [];
   const sellers = sellersQuery.data ?? [];
-  const isFiltered = state.status !== 'ALL' || Boolean(state.categoryId) || Boolean(state.sellerId);
+  const isFiltered =
+    state.status !== 'ALL' ||
+    Boolean(state.categoryId) ||
+    Boolean(state.sellerId) ||
+    Boolean(state.sort);
 
   return (
     <Stack gap={20}>
       <ManagedPageHeader
         backTo="/profile"
         backLabel="← Профиль"
-        title="Модерация товаров"
+        title="Товары"
         subtitle="Товары всех продавцов"
         action={
           <Button component={Link} to="/admin/products/new" color="brandBlue" h={44}>
@@ -57,6 +62,7 @@ export function AdminProductsPage() {
         status={state.status}
         categoryId={state.categoryId}
         sellerId={state.sellerId}
+        sort={state.sort}
         categories={categoryOptions}
         sellers={sellers}
         showSeller
