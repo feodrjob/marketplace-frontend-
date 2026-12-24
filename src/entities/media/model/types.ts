@@ -17,3 +17,8 @@ export interface UploadedMedia {
   posterUrl?: string | null;
   variants?: MediaVariants | null;
 }
+
+export interface UploadProgress {
+  phase: 'upload' | 'processing';
+  percent: number;
+}

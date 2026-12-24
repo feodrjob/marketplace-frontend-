@@ -1,7 +1,12 @@
-import { ActionIcon, Badge, Paper, Text } from '@mantine/core';
+import { ActionIcon, Badge, Group, Paper, Progress, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
-import { deleteMediaSilently, type UploadedMedia, uploadMedia } from '@/entities/media';
+import {
+  deleteMediaSilently,
+  type UploadedMedia,
+  type UploadProgress,
+  uploadMedia,
+} from '@/entities/media';
 import type { ProductMediaItem } from '@/shared/api/generated/catalog';
 import {
   formatMegabytes,
@@ -75,6 +80,13 @@ export function ReviewMediaField({
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [activeUpload, setActiveUpload] = useState<{
+    fileName: string;
+    index: number;
+    total: number;
+    phase: UploadProgress['phase'];
+    percent: number;
+  } | null>(null);
   const valueRef = useRef(value);
   const mountedRef = useRef(true);
   valueRef.current = value;
@@ -171,15 +183,41 @@ export function ReviewMediaField({
 
     setIsUploading(true);
     setProgress({ done: 0, total: selected.length });
+    setActiveUpload({
+      fileName: selected[0]?.name ?? '',
+      index: 0,
+      total: selected.length,
+      phase: 'upload',
+      percent: 0,
+    });
     try {
       for (const [index, file] of selected.entries()) {
         if (!mountedRef.current) {
           break;
         }
         setProgress({ done: index, total: selected.length });
+        const updateUploadProgress = (nextProgress: UploadProgress) => {
+          if (!mountedRef.current) {
+            return;
+          }
+          setActiveUpload({
+            fileName: file.name,
+            index,
+            total: selected.length,
+            phase: nextProgress.phase,
+            percent: nextProgress.percent,
+          });
+        };
+        setActiveUpload({
+          fileName: file.name,
+          index,
+          total: selected.length,
+          phase: 'upload',
+          percent: 0,
+        });
 
         try {
-          const uploaded = await uploadMedia(file, 'REVIEW');
+          const uploaded = await uploadMedia(file, 'REVIEW', updateUploadProgress);
           if (!mountedRef.current) {
             void deleteMediaSilently(uploaded.mediaId);
             break;
@@ -205,6 +243,7 @@ export function ReviewMediaField({
       if (mountedRef.current) {
         setIsUploading(false);
         setProgress(null);
+        setActiveUpload(null);
         if (inputRef.current) {
           inputRef.current.value = '';
         }
@@ -290,6 +329,43 @@ export function ReviewMediaField({
         hidden
         onChange={handleInput}
       />
+
+      {isUploading && activeUpload ? (
+        <Stack gap={4} mt="xs">
+          <Group justify="space-between" gap="sm" wrap="wrap">
+            <Text fz={12} c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+              {activeUpload.phase === 'processing' ? 'Обработка видео' : 'Загрузка'}{' '}
+              {activeUpload.index + 1} из {activeUpload.total}: {activeUpload.fileName}
+            </Text>
+            <Text fz={12} fw={600}>
+              {activeUpload.phase === 'processing' ? '…' : `${activeUpload.percent}%`}
+            </Text>
+          </Group>
+          <Progress
+            value={Math.round(
+              ((activeUpload.index +
+                (activeUpload.phase === 'processing' ? 0.9 : activeUpload.percent / 100)) /
+                activeUpload.total) *
+                100
+            )}
+            animated={activeUpload.phase === 'processing'}
+            color="brandBlue"
+            size="sm"
+            aria-label="Прогресс загрузки вложения"
+          />
+          <Text fz={11} c="dimmed">
+            {activeUpload.phase === 'processing'
+              ? 'Видео сжимается на сервере, дождитесь окончания обработки.'
+              : activeUpload.index + 1 < activeUpload.total
+                ? `После этого файла останется ещё ${activeUpload.total - activeUpload.index - 1}`
+                : 'Загружается последний файл'}
+          </Text>
+        </Stack>
+      ) : isUploading && progress ? (
+        <Text fz={12} c="dimmed" mt={4}>
+          Обработано {progress.done} из {progress.total}
+        </Text>
+      ) : null}
     </div>
   );
 }

@@ -16,10 +16,12 @@ import {
   VIDEO_MAX_DURATION_SECONDS,
   VIDEO_MAX_SIZE_BYTES,
 } from '@/shared/lib';
-import type { UploadedMedia, UploadPurpose } from '../model/types';
+import type { UploadedMedia, UploadProgress, UploadPurpose } from '../model/types';
 
 const VIDEO_POLL_INTERVAL_MS = 1500;
 const VIDEO_POLL_MAX_ATTEMPTS = 80;
+
+export type MediaUploadProgressHandler = (progress: UploadProgress) => void;
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -51,11 +53,19 @@ function toContentType(type: string): UploadRequestContentType {
   throw new Error('Поддерживаются JPEG, PNG, WEBP, MP4, WEBM и MOV');
 }
 
-async function waitForVideo(mediaId: string): Promise<UploadedMedia> {
+async function waitForVideo(
+  mediaId: string,
+  onProgress?: MediaUploadProgressHandler
+): Promise<UploadedMedia> {
   for (let attempt = 0; attempt < VIDEO_POLL_MAX_ATTEMPTS; attempt += 1) {
     if (attempt > 0) {
       await delay(VIDEO_POLL_INTERVAL_MS);
     }
+
+    onProgress?.({
+      phase: 'processing',
+      percent: Math.min(95, Math.round((attempt / 12) * 100)),
+    });
 
     const media = await getMedia(mediaId);
 
@@ -81,7 +91,8 @@ async function waitForVideo(mediaId: string): Promise<UploadedMedia> {
 /** Полный цикл загрузки: initiate → PUT в MinIO → confirm → ожидание обработки видео. */
 export async function uploadMedia(
   file: File,
-  purpose: UploadPurpose = 'PRODUCT'
+  purpose: UploadPurpose = 'PRODUCT',
+  onProgress?: MediaUploadProgressHandler
 ): Promise<UploadedMedia> {
   const isVideo = VIDEO_ACCEPTED_TYPES.includes(file.type as (typeof VIDEO_ACCEPTED_TYPES)[number]);
   const isImage = IMAGE_ACCEPTED_TYPES.includes(file.type as (typeof IMAGE_ACCEPTED_TYPES)[number]);
@@ -117,14 +128,29 @@ export async function uploadMedia(
   });
 
   try {
+    onProgress?.({ phase: 'upload', percent: 0 });
     await axios.put(ticket.uploadUrl, uploadFile, {
       headers: { 'Content-Type': contentType },
+      onUploadProgress: (event) => {
+        if (!event.total) {
+          return;
+        }
+        onProgress?.({
+          phase: 'upload',
+          percent: Math.min(100, Math.round((event.loaded / event.total) * 100)),
+        });
+      },
     });
+    onProgress?.({ phase: 'upload', percent: 100 });
+
+    if (isVideo) {
+      onProgress?.({ phase: 'processing', percent: 0 });
+    }
 
     const confirmed = await confirmMediaUpload(ticket.mediaId);
 
     if (confirmed.kind === 'VIDEO' || confirmed.status === 'PROCESSING') {
-      return await waitForVideo(ticket.mediaId);
+      return await waitForVideo(ticket.mediaId, onProgress);
     }
 
     if (confirmed.status !== 'CONFIRMED') {
