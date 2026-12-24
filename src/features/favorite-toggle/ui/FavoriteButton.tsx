@@ -1,6 +1,5 @@
 import { ActionIcon, Tooltip } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { useLocation, useNavigate } from 'react-router-dom';
 import {
   useAddFavoriteMutation,
   useFavoriteIdsQuery,
@@ -17,8 +16,6 @@ interface FavoriteButtonProps {
 
 export function FavoriteButton({ productId, initialFavorite, size = 34 }: FavoriteButtonProps) {
   const { isAuthenticated, isBuyer, isLoading } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
   const idsQuery = useFavoriteIdsQuery(isAuthenticated && isBuyer);
   const addMutation = useAddFavoriteMutation();
   const removeMutation = useRemoveFavoriteMutation();
@@ -39,9 +36,8 @@ export function FavoriteButton({ productId, initialFavorite, size = 34 }: Favori
       notifications.show({
         color: 'blue',
         title: 'Войдите в аккаунт',
-        message: 'Чтобы добавлять товары в избранное, войдите в профиль.',
+        message: 'Чтобы добавлять товары в избранное, войдите в аккаунт.',
       });
-      navigate('/login', { state: { from: { pathname: location.pathname } } });
       return;
     }
 
