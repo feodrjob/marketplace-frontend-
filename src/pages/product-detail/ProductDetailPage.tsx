@@ -87,11 +87,13 @@ export function ProductDetailPage() {
   }
 
   const sellerName = product.companyName ?? 'Магазин';
+  const isOwnProduct = user?.id === product.sellerId;
   const managementScope: ManagedScope | null = isAdmin
     ? 'admin'
-    : isSeller && user?.id === product.sellerId
+    : isSeller && isOwnProduct
       ? 'seller'
       : null;
+  const canReportProduct = !isAdmin && !isOwnProduct;
 
   return (
     <Stack gap={20}>
@@ -217,9 +219,11 @@ export function ProductDetailPage() {
             {product.description ?? 'Продавец не добавил описание.'}
           </Text>
 
-          <Group mt="sm">
-            <ReportButton entityType="PRODUCT" entityId={product.id} />
-          </Group>
+          {canReportProduct ? (
+            <Group mt="sm">
+              <ReportButton entityType="PRODUCT" entityId={product.id} />
+            </Group>
+          ) : null}
         </div>
       </div>
 
