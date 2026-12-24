@@ -16,17 +16,22 @@ interface FavoriteButtonProps {
 }
 
 export function FavoriteButton({ productId, initialFavorite, size = 34 }: FavoriteButtonProps) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isBuyer, isLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const idsQuery = useFavoriteIdsQuery(isAuthenticated);
+  const idsQuery = useFavoriteIdsQuery(isAuthenticated && isBuyer);
   const addMutation = useAddFavoriteMutation();
   const removeMutation = useRemoveFavoriteMutation();
 
+  // Избранное доступно только покупателям и гостям (гостю предложим войти).
+  if (isLoading || (isAuthenticated && !isBuyer)) {
+    return null;
+  }
+
   const isFavorite =
-    isAuthenticated && idsQuery.data
+    isAuthenticated && isBuyer && idsQuery.data
       ? idsQuery.data.includes(productId)
-      : Boolean(isAuthenticated && initialFavorite);
+      : Boolean(isAuthenticated && isBuyer && initialFavorite);
   const isPending = addMutation.isPending || removeMutation.isPending;
 
   const handleClick = () => {

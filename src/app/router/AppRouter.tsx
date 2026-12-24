@@ -65,10 +65,10 @@ export function AppRouter() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/favorites" element={<FavoritesPage />} />
           </Route>
 
           <Route element={<BuyerRoute />}>
+            <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/wallet" element={<WalletPage />} />
             <Route path="/orders" element={<OrdersPage />} />
             <Route path="/orders/:id" element={<OrderDetailPage />} />
