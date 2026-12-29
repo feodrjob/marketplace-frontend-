@@ -4,9 +4,9 @@ Secrets, Variables и build/runtime ENV описаны в [environment.md](envir
 
 Push в `main` запускает Build: сначала вызывается CI (стиль, TypeScript,
 сборка, аудит зависимостей и Docker-сборка), затем публикуется образ
-ghcr.io/<github.repository_owner>/marketplace-frontend с тегами latest и SHA. После успешной
-публикации job `deploy` через `needs: build` вызывает reusable workflow
-`.github/workflows/deploy-swarm.yml`. При провале CI или сборки деплой не запускается.
+ghcr.io/<github.repository_owner>/marketplace-frontend с тегами latest и SHA.
+Отдельный workflow Deploy запускает обновление Swarm после успешного Build из
+`main`. Перед подключением к VPS он сверяет SHA сборки с текущим SHA `main`.
 
 Deploy выполняет `deploy/deploy-frontend.sh` из того же коммита `main`.
 Скрипт скачивает образ с SHA проверенной сборки, закрепляет его digest и обновляет
@@ -18,16 +18,13 @@ workflow с ошибкой. Ошибка скачивания образа пр�
 
 Используются существующий secret DEPLOY_SSH_KEY и GitHub environment production.
 Если environment ограничен списком веток, в его Deployment branches нужно
-разрешить `main`. Параллельные запуски цепочки сериализованы через concurrency;
-на VPS обновление frontend дополнительно защищено `flock`.
+разрешить `main`. Запуски Build и Deploy сериализованы в своих группах
+concurrency. На VPS frontend и backend используют общую блокировку `flock`.
 
 PR в `main` запускает только CI. Push в другие ветки не запускает эту цепочку.
-Ручной запуск Build разрешён для `main`; на другой ветке jobs пропускаются.
-Все три workflow и deployment-скрипт должны попасть в `main` вместе.
-Deploy вызывается непосредственно из Build, поэтому отдельная копия workflow
-на default branch для `workflow_run` больше не нужна.
-При переходе со старой схемы обновить workflows в `main` теми же файлами,
-чтобы отключить прежний автодеплой по push в `main`.
+Ручной запуск Build собирает и публикует образ только из `main`.
+Для события `workflow_run` файл Deploy должен находиться в ветке по умолчанию
+`main`.
 
 Конфигурация инфраструктуры `infra/app-stack.yml` совпадает с копией backend.
 Обе копии поддерживать одинаковыми; изменения инфраструктуры применяются отдельно

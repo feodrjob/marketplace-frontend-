@@ -1,14 +1,24 @@
 name: Deploy
 
 on:
-  workflow_call:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-production-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
-    if: ${{ github.ref == 'refs/heads/main' }}
 
     steps:
       - name: Validate deployment settings
@@ -32,13 +42,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Prepare tested image reference
         env:
           OWNER: ${{ github.repository_owner }}
-          DEPLOY_SHA: ${{ github.sha }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
+          set -euo pipefail
+          main_sha=$(git ls-remote origin refs/heads/main | cut -f1)
+          [[ "$main_sha" == "$DEPLOY_SHA" ]] || { echo 'Build is no longer the main tip' >&2; exit 1; }
           printf 'DEPLOY_IMAGE=ghcr.io/%s/marketplace-frontend:%s\n' "${OWNER,,}" "$DEPLOY_SHA" >> "$GITHUB_ENV"
 
       - name: Deploy tested frontend image
@@ -46,7 +59,7 @@ jobs:
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/marketplace' }}
           APP_DOMAIN: ${{ vars.APP_DOMAIN }}
           DEPLOY_IMAGE: ${{ env.DEPLOY_IMAGE }}
-          DEPLOY_SHA: ${{ github.sha }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ vars.DEPLOY_HOST }}
