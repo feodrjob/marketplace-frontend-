@@ -29,8 +29,7 @@ APP_DOMAIN из GitHub Variables. На VPS сохраняет успешный F
 
 ## Локально
 
-Скопировать `.env.example` в `.env`. Адреса прокси Vite задаются `DEV_API_PROXY_TARGET`,
-`DEV_CATALOG_PROXY_TARGET`, `DEV_MEDIA_PROXY_TARGET`; `.env` загружается через
+Скопировать `.env.example` в `.env`. Адрес прокси Vite задаётся через `DEV_API_PROXY_TARGET` (API Gateway, по умолчанию `http://localhost:8080`); `.env` загружается через
 loadEnv при чтении vite.config.ts. Для Docker Compose используются `BACKEND_URL`
 и `FRONTEND_PORT`, публичный API URL передаётся через `VITE_API_URL`.
 
