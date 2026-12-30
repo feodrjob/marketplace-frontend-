@@ -1,3 +1,10 @@
+export {
+  type AnalyticsEvent,
+  identifyUser,
+  initAnalytics,
+  resetAnalytics,
+  trackEvent,
+} from './analytics';
 export type { ProblemDetails } from './apiError';
 export {
   getErrorMessage,
