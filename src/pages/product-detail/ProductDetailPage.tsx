@@ -1,5 +1,5 @@
 import { Anchor, Button, Divider, Group, Paper, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { ManagedScope } from '@/entities/managed-product';
 import { ProductMedia, ProductMediaViewer, useProductQuery } from '@/entities/product';
@@ -9,7 +9,7 @@ import { FavoriteButton } from '@/features/favorite-toggle';
 import { ProductManagementPanel } from '@/features/product-manage';
 import { ProductReviewsSection } from '@/features/product-reviews';
 import { ReportButton } from '@/features/report-content';
-import { Formatter, getErrorMessage } from '@/shared/lib';
+import { Formatter, getErrorMessage, trackEvent } from '@/shared/lib';
 import classes from './ProductDetailPage.module.css';
 
 export function ProductDetailPage() {
@@ -26,6 +26,18 @@ export function ProductDetailPage() {
   const [viewerOpened, setViewerOpened] = useState(false);
   const safeActiveIndex = activeIndex < mediaList.length ? activeIndex : 0;
   const activeMedia = mediaList[safeActiveIndex];
+
+  useEffect(() => {
+    if (!product?.id) {
+      return;
+    }
+    trackEvent('product_viewed', {
+      product_id: product.id,
+      category_id: product.categoryId,
+      seller_id: product.sellerId,
+      price: product.price,
+    });
+  }, [product?.id, product?.categoryId, product?.sellerId, product?.price]);
 
   const fromCatalog = Boolean((location.state as { fromCatalog?: boolean } | null)?.fromCatalog);
 

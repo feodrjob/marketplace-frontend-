@@ -6,14 +6,20 @@ import {
   useRemoveCartItem,
   useUpdateCartItemQuantity,
 } from '@/shared/api/generated/commerce';
+import { trackEvent } from '@/shared/lib';
 
 export function useAddCartItemMutation() {
   const queryClient = useQueryClient();
 
   return useAddCartItem({
     mutation: {
-      onSuccess: (cart) => {
+      onSuccess: (cart, variables) => {
         queryClient.setQueryData(getGetCartQueryKey(), cart);
+        trackEvent('cart_item_added', {
+          product_id: variables.data.productId,
+          qty: variables.data.quantity,
+          total_amount: cart.totalAmount,
+        });
       },
     },
   });
@@ -36,8 +42,11 @@ export function useRemoveCartItemMutation() {
 
   return useRemoveCartItem({
     mutation: {
-      onSuccess: () => {
+      onSuccess: (_data, variables) => {
         void queryClient.invalidateQueries({ queryKey: getGetCartQueryKey() });
+        trackEvent('cart_item_removed', {
+          product_id: variables.productId,
+        });
       },
     },
   });
@@ -50,6 +59,7 @@ export function useClearCartMutation() {
     mutation: {
       onSuccess: () => {
         void queryClient.invalidateQueries({ queryKey: getGetCartQueryKey() });
+        trackEvent('cart_cleared');
       },
     },
   });

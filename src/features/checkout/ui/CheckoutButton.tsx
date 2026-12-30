@@ -5,7 +5,7 @@ import axios from 'axios';
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getGetCartQueryKey, getGetWalletQueryKey } from '@/shared/api/generated/commerce';
-import { createIdempotencyKey, Formatter, getErrorMessage } from '@/shared/lib';
+import { createIdempotencyKey, Formatter, getErrorMessage, trackEvent } from '@/shared/lib';
 import { useCheckoutMutation } from '../model/useCheckoutMutation';
 
 interface CheckoutButtonProps {
@@ -27,6 +27,10 @@ export function CheckoutButton({ totalAmount, disabled }: CheckoutButtonProps) {
     if (!idempotencyKeyRef.current) {
       idempotencyKeyRef.current = createIdempotencyKey();
     }
+
+    trackEvent('checkout_started', {
+      expected_total_amount: totalAmount,
+    });
 
     mutation.mutate(
       {

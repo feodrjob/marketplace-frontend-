@@ -4,6 +4,7 @@ import {
   getListFavoriteIdsQueryKey,
   removeFavorite,
 } from '@/shared/api/generated/catalog';
+import { trackEvent } from '@/shared/lib';
 
 function invalidateFavoriteViews(queryClient: ReturnType<typeof useQueryClient>) {
   return queryClient.invalidateQueries({
@@ -48,6 +49,12 @@ function useFavoriteMutation(
       if (context?.previous) {
         queryClient.setQueryData(idsKey, context.previous);
       }
+    },
+    onSuccess: (_data, productId) => {
+      trackEvent('favorite_toggled', {
+        product_id: productId,
+        is_favorite: add,
+      });
     },
     onSettled: () => invalidateFavoriteViews(queryClient),
   });

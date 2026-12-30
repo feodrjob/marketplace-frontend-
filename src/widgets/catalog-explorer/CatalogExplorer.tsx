@@ -13,7 +13,7 @@ import {
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useDebouncedValue, useIntersection } from '@mantine/hooks';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   type CategoryGroup,
@@ -30,7 +30,7 @@ import { useCatalogSellersQuery } from '@/entities/seller';
 import { AddToCartButton } from '@/features/add-to-cart';
 import { FavoriteButton } from '@/features/favorite-toggle';
 import { SearchSuggestionsInput } from '@/features/product-search-suggestions';
-import { getErrorMessage } from '@/shared/lib';
+import { getErrorMessage, trackEvent } from '@/shared/lib';
 import classes from './CatalogExplorer.module.css';
 
 const SKELETON_KEYS = [
@@ -147,6 +147,8 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
   }, [categoriesQuery.data, form.values.category, form.setFieldValue]);
 
   const [debouncedQ] = useDebouncedValue(form.values.q, 300);
+  const [analyticsQ] = useDebouncedValue(debouncedQ.trim(), 700);
+  const lastTrackedQueryRef = useRef<string>('');
   const [debouncedPriceMin] = useDebouncedValue(form.values.priceMin, 300);
   const [debouncedPriceMax] = useDebouncedValue(form.values.priceMax, 300);
 
@@ -208,6 +210,22 @@ export function CatalogExplorer({ sellerId }: CatalogExplorerProps) {
 
     return result;
   }, [data]);
+
+  const totalResults = data?.pages[0]?.total;
+
+  useEffect(() => {
+    if (!analyticsQ || analyticsQ.length < 2 || isLoading || totalResults === undefined) {
+      return;
+    }
+    if (analyticsQ === lastTrackedQueryRef.current) {
+      return;
+    }
+    lastTrackedQueryRef.current = analyticsQ;
+    trackEvent('search_performed', {
+      query: analyticsQ,
+      results_count: totalResults,
+    });
+  }, [analyticsQ, isLoading, totalResults]);
 
   const total = data?.pages[0]?.total ?? 0;
 
