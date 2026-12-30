@@ -18,7 +18,9 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 # Public client configuration only. Never pass passwords or tokens as build args.
 ARG VITE_API_URL=/api/v1
-RUN VITE_API_URL="$VITE_API_URL" pnpm run build
+ARG VITE_POSTHOG_KEY=
+ARG VITE_POSTHOG_HOST=https://eu.i.posthog.com
+RUN VITE_API_URL="$VITE_API_URL" VITE_POSTHOG_KEY="$VITE_POSTHOG_KEY" VITE_POSTHOG_HOST="$VITE_POSTHOG_HOST" pnpm run build
 
 # ==========================================
 # Stage 2: Production runtime stage
