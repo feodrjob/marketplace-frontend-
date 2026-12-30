@@ -59,6 +59,7 @@ export function useClearCartMutation() {
     mutation: {
       onSuccess: () => {
         void queryClient.invalidateQueries({ queryKey: getGetCartQueryKey() });
+        trackEvent('cart_cleared');
       },
     },
   });

@@ -2,9 +2,11 @@ import posthog from 'posthog-js';
 
 export type AnalyticsEvent =
   | 'product_viewed'
+  | 'search_performed'
   | 'favorite_toggled'
   | 'cart_item_added'
   | 'cart_item_removed'
+  | 'cart_cleared'
   | 'checkout_started'
   | 'order_created';
 
