@@ -40,10 +40,6 @@ export function CheckoutButton({ totalAmount, disabled }: CheckoutButtonProps) {
       {
         onSuccess: (result) => {
           idempotencyKeyRef.current = null;
-          trackEvent('order_created', {
-            total_paid: result.totalPaid,
-            orders_count: result.orders.length,
-          });
           notifications.show({
             color: 'green',
             title: 'Заказы оформлены',

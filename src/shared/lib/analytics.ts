@@ -7,8 +7,7 @@ export type AnalyticsEvent =
   | 'cart_item_added'
   | 'cart_item_removed'
   | 'cart_cleared'
-  | 'checkout_started'
-  | 'order_created';
+  | 'checkout_started';
 
 let initialized = false;
 
