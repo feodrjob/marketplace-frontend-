@@ -22,7 +22,7 @@ export function initAnalytics(): void {
   posthog.init(key, {
     api_host: host,
     autocapture: false,
-    capture_pageview: 'history_change',
+    capture_pageview: false,
     capture_pageleave: false,
     disable_session_recording: true,
     person_profiles: 'identified_only',
